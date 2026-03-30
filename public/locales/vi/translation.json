@@ -79,7 +79,10 @@
         "approver": "Người phê duyệt",
         "export_csv": "Xuất CSV",
         "location": "Địa điểm",
-        "salary": "Mức lương"
+        "salary": "Mức lương",
+        "save_draft":"Lưu nháp",
+        "request_approval": "Yêu cầu phê duyệt",
+        "request_edit": "Yêu cầu chỉnh sửa"
     },
     "internship": {
         "management": "Quản lý Thực tập",

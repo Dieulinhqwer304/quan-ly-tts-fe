@@ -45,6 +45,7 @@ export interface Approval {
     salary?: number;
     budget?: number;
     department?: string;
+    entityId?: string;
     hr?: string;
     priority?: 'High' | 'Normal' | 'Low';
     status: ApprovalStatus;

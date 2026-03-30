@@ -79,7 +79,10 @@
         "approver": "Approver",
         "export_csv": "Export CSV",
         "location": "Location",
-        "salary": "Salary"
+        "salary": "Salary",
+        "save_draft": "Save Draft",
+        "request_approval": "Request Approval",
+        "request_edit": "Request Edit"
     },
     "internship": {
         "management": "Internship Management",

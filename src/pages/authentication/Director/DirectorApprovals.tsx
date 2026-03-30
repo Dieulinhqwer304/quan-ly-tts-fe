@@ -38,6 +38,7 @@ import {
     ApprovalStatus,
     ApprovalType
 } from '../../../services/Recruitment/approvals';
+import { http } from '../../../utils/http';
 
 dayjs.extend(relativeTime);
 
@@ -71,9 +72,15 @@ const normalizeStatus = (status: string): ApprovalStatus | null => {
 };
 
 const getStatusLabel = (status: string): string => {
+    if (status === 'all') return STATUS_LABELS.all;
     const normalized = normalizeStatus(status);
     return normalized ? STATUS_LABELS[normalized] : status;
 };
+
+const statusSelectOptions = STATUS_OPTIONS.map((status) => ({
+    value: status,
+    label: STATUS_LABELS[status]
+}));
 
 const getStatusColor = (status: string): 'warning' | 'success' | 'error' | 'processing' | 'default' => {
     const normalized = normalizeStatus(status);
@@ -100,7 +107,9 @@ const getActionErrorMessage = (error: unknown): string => {
                 };
             };
         };
-        return errorObject.response?.data?.message || errorObject.message || 'Cập nhật yêu cầu thất bại. Vui lòng thử lại.';
+        return (
+            errorObject.response?.data?.message || errorObject.message || 'Cập nhật yêu cầu thất bại. Vui lòng thử lại.'
+        );
     }
 
     return 'Cập nhật yêu cầu thất bại. Vui lòng thử lại.';
@@ -116,7 +125,11 @@ export const DirectorApprovals = () => {
 
     const debouncedSearchKeyword = useDebounce(searchKeyword, 300);
 
-    const { data: approvalsRes, isLoading, refetch } = useApprovals({
+    const {
+        data: approvalsRes,
+        isLoading,
+        refetch
+    } = useApprovals({
         status: statusFilter === 'all' ? undefined : statusFilter,
         type: 'Recruitment',
         searcher: debouncedSearchKeyword ? { keyword: debouncedSearchKeyword, field: 'name' } : undefined
@@ -150,7 +163,9 @@ export const DirectorApprovals = () => {
             return [];
         }
 
-        return [...history].sort((firstItem, secondItem) => dayjs(secondItem.actedAt).valueOf() - dayjs(firstItem.actedAt).valueOf());
+        return [...history].sort(
+            (firstItem, secondItem) => dayjs(secondItem.actedAt).valueOf() - dayjs(firstItem.actedAt).valueOf()
+        );
     }, [selectedRequest?.details?.directorActionHistory]);
 
     const totalPositions =
@@ -167,6 +182,13 @@ export const DirectorApprovals = () => {
                 status,
                 notes: directorNote.trim() || undefined
             });
+
+            if (status === 'Adjusting' && selectedRequest.entityId) {
+                await http.patch(`/recruitment-plans/${selectedRequest.entityId}`, {
+                    status: 'request_edit'
+                });
+            }
+
             message.success(`Đã cập nhật trạng thái: ${getStatusLabel(status)}`);
             setDirectorNote('');
             await refetch();
@@ -200,18 +222,12 @@ export const DirectorApprovals = () => {
                         Hàng đợi phê duyệt
                     </Title>
 
-                    <Space wrap style={{ marginBottom: 12 }}>
-                        {STATUS_OPTIONS.map((status) => (
-                            <Button
-                                key={status}
-                                size='small'
-                                type={statusFilter === status ? 'primary' : 'text'}
-                                onClick={() => setStatusFilter(status)}
-                            >
-                                {getStatusLabel(status)}
-                            </Button>
-                        ))}
-                    </Space>
+                    <Select
+                        value={statusFilter}
+                        onChange={(value) => setStatusFilter(value)}
+                        options={statusSelectOptions}
+                        style={{ width: '100%', marginBottom: 12 }}
+                    />
 
                     <Input
                         value={searchKeyword}
@@ -221,7 +237,12 @@ export const DirectorApprovals = () => {
                         style={{ marginBottom: 12 }}
                     />
 
-                    <Select value={'Recruitment' as ApprovalType} disabled style={{ width: '100%' }} options={[{ value: 'Recruitment', label: 'Kế hoạch tuyển dụng' }]} />
+                    <Select
+                        value={'Recruitment' as ApprovalType}
+                        disabled
+                        style={{ width: '100%' }}
+                        options={[{ value: 'Recruitment', label: 'Kế hoạch tuyển dụng' }]}
+                    />
                 </div>
 
                 {isLoading ? (
@@ -259,8 +280,12 @@ export const DirectorApprovals = () => {
                                     <div style={{ display: 'flex', gap: 10, marginBottom: 8 }}>
                                         <FileTextOutlined style={{ color: '#1E40AF', marginTop: 2 }} />
                                         <div>
-                                            <Text strong style={{ display: 'block' }}>{item.name}</Text>
-                                            <Text type='secondary' style={{ fontSize: 12 }}>{item.title}</Text>
+                                            <Text strong style={{ display: 'block' }}>
+                                                {item.name}
+                                            </Text>
+                                            <Text type='secondary' style={{ fontSize: 12 }}>
+                                                {item.title}
+                                            </Text>
                                         </div>
                                     </div>
 
@@ -447,7 +472,11 @@ export const DirectorApprovals = () => {
                                                     dataSource={directorActionHistory}
                                                     renderItem={(historyItem) => (
                                                         <List.Item>
-                                                            <Space direction='vertical' size={2} style={{ width: '100%' }}>
+                                                            <Space
+                                                                direction='vertical'
+                                                                size={2}
+                                                                style={{ width: '100%' }}
+                                                            >
                                                                 <Space size={8}>
                                                                     <Tag color={getStatusColor(historyItem.action)}>
                                                                         {getStatusLabel(historyItem.action)}
@@ -457,7 +486,8 @@ export const DirectorApprovals = () => {
                                                                     </Text>
                                                                 </Space>
                                                                 <Text>
-                                                                    {historyItem.note || 'Không có ghi chú cho lần xử lý này.'}
+                                                                    {historyItem.note ||
+                                                                        'Không có ghi chú cho lần xử lý này.'}
                                                                 </Text>
                                                             </Space>
                                                         </List.Item>
@@ -472,7 +502,10 @@ export const DirectorApprovals = () => {
 
                         {canTakeAction && (
                             <div style={{ padding: isMobile ? 12 : '0 24px 24px' }}>
-                                <Card bordered={false} style={{ border: '1px solid #E2E8F0', maxWidth: 1100, margin: '0 auto' }}>
+                                <Card
+                                    bordered={false}
+                                    style={{ border: '1px solid #E2E8F0', maxWidth: 1100, margin: '0 auto' }}
+                                >
                                     <Text strong>Ghi chú của giám đốc</Text>
                                     <Input.TextArea
                                         rows={2}
@@ -492,7 +525,8 @@ export const DirectorApprovals = () => {
                                         }}
                                     >
                                         <Text type='secondary'>
-                                            <InfoCircleOutlined /> Thao tác này sẽ cập nhật trực tiếp trạng thái đề xuất.
+                                            <InfoCircleOutlined /> Thao tác này sẽ cập nhật trực tiếp trạng thái đề
+                                            xuất.
                                         </Text>
 
                                         <Space wrap>

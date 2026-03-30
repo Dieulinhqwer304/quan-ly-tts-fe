@@ -128,18 +128,27 @@ export const RecruitmentPlanList = () => {
         }
     };
 
-    const getActionMenu = (record: RecruitmentPlan): MenuProps => ({
-        items: [
-            { key: 'view', label: t('common.view') },
-            adjustingApprovalsByPlanId[record.id]
-                ? { key: 'view_adjustment_request', label: 'Xem yêu cầu chỉnh sửa' }
-                : null,
-            { key: 'edit', label: t('common.edit') },
-            { type: 'divider' },
-            { key: 'delete', label: t('common.delete'), danger: true }
-        ].filter(Boolean) as MenuProps['items'],
-        onClick: (e) => handleMenuClick(e, record)
-    });
+    const getActionMenu = (record: RecruitmentPlan): MenuProps => {
+        const status = String(record.status || '').toLowerCase();
+
+        const canEdit = status !== 'pending_approval';
+
+        return {
+            items: [
+                { key: 'view', label: t('common.view') },
+
+                adjustingApprovalsByPlanId[record.id]
+                    ? { key: 'view_adjustment_request', label: 'Xem yêu cầu chỉnh sửa' }
+                    : null,
+
+                canEdit ? { key: 'edit', label: t('common.edit') } : null,
+
+                { type: 'divider' },
+                { key: 'delete', label: t('common.delete'), danger: true }
+            ].filter(Boolean) as MenuProps['items'],
+            onClick: (e) => handleMenuClick(e, record)
+        };
+    };
 
     const columns: ColumnsType<RecruitmentPlan> = [
         {
@@ -201,24 +210,38 @@ export const RecruitmentPlanList = () => {
             dataIndex: 'status',
             key: 'status',
             render: (status) => {
-                let color = 'default';
-                const s = status?.toLowerCase();
-                if (s === 'active') color = 'success';
-                if (s === 'draft') color = 'default';
-                if (s === 'pending_approval' || s === 'pending') color = 'warning';
-                if (s === 'closed') color = 'red';
+                const s = String(status || '').toLowerCase();
 
-                return (
-                    <Tag color={color} style={{ borderRadius: '10px' }}>
-                        {s === 'draft'
-                            ? t('recruitment.draft')
-                            : s === 'active'
-                                ? t('internship.active')
-                                : s === 'pending_approval' || s === 'pending'
-                                    ? t('recruitment.pending_approval')
-                                    : t('recruitment.closed')}
-                    </Tag>
-                );
+                let color = 'default';
+                let label = s;
+
+                switch (s) {
+                    case 'draft':
+                        color = 'default';
+                        label = t('recruitment.draft');
+                        break;
+                    case 'pending_approval':
+                    case 'pending':
+                        color = 'warning';
+                        label = t('recruitment.pending_approval');
+                        break;
+                    case 'request_edit':
+                        color = 'orange';
+                        label = t('recruitment.request_edit');
+                        break;
+                    case 'active':
+                        color = 'success';
+                        label = t('internship.active');
+                        break;
+                    case 'closed':
+                        color = 'red';
+                        label = t('recruitment.closed');
+                        break;
+                    default:
+                        label = s;
+                }
+
+                return <Tag color={color}>{label}</Tag>;
             }
         },
         {
@@ -240,13 +263,14 @@ export const RecruitmentPlanList = () => {
     const departmentOptions = useMemo(() => {
         const uniqueDepartments = Array.from(
             new Set(
-                plans
-                    .map((plan) => String(plan.department || '').trim())
-                    .filter((department) => department.length > 0)
+                plans.map((plan) => String(plan.department || '').trim()).filter((department) => department.length > 0)
             )
         ).sort((a, b) => a.localeCompare(b));
 
-        return [{ value: 'all', label: t('recruitment.all_depts') }, ...uniqueDepartments.map((dept) => ({ value: dept, label: dept }))];
+        return [
+            { value: 'all', label: t('recruitment.all_depts') },
+            ...uniqueDepartments.map((dept) => ({ value: dept, label: dept }))
+        ];
     }, [plans, t]);
 
     const filteredPlans = useMemo(() => {
@@ -262,7 +286,8 @@ export const RecruitmentPlanList = () => {
                     .includes(normalizedSearchText);
 
             const matchesDepartment =
-                departmentFilter === 'all' || String(plan.department || '').toLowerCase() === departmentFilter.toLowerCase();
+                departmentFilter === 'all' ||
+                String(plan.department || '').toLowerCase() === departmentFilter.toLowerCase();
 
             const planStatus = String(plan.status || '').toLowerCase();
             const matchesStatus = statusFilter === 'all' || planStatus === statusFilter;
@@ -312,6 +337,7 @@ export const RecruitmentPlanList = () => {
                                     { value: 'draft', label: t('recruitment.draft') },
                                     { value: 'active', label: t('internship.active') },
                                     { value: 'pending_approval', label: t('recruitment.pending_approval') },
+                                    { value: 'request_edit', label: t('recruitment.request_edit') },
                                     { value: 'closed', label: t('recruitment.closed') }
                                 ]}
                             />

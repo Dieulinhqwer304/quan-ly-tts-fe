@@ -6,6 +6,7 @@ import dayjs from 'dayjs';
 import { useResponsive } from '../../../../hooks/useResponsive';
 import { http } from '../../../../utils/http';
 import { RecruitmentPlan } from '../../../../services/Recruitment/recruitmentPlans';
+import { DepartmentSelect } from '../../../../components/CommonSelect/DepartmentSelect';
 
 const { RangePicker } = DatePicker;
 
@@ -20,7 +21,7 @@ interface RecruitmentPlanModalProps {
 interface PlanFormValues {
     name: string;
     batch: string;
-    status?: 'draft' | 'pending_approval' | 'active' | 'closed';
+    status?: 'draft' | 'pending_approval' | 'request_edit' | 'active' | 'closed';
     description?: string;
     period?: [dayjs.Dayjs, dayjs.Dayjs];
     positions?: Array<{
@@ -42,19 +43,40 @@ export const RecruitmentPlanModal = ({
     const { isMobile, isLaptop } = useResponsive();
     const [form] = Form.useForm();
     const [isLoading, setIsLoading] = useState(false);
-    const departmentOptions = [
-        { value: 'Engineering', label: 'Engineering' },
-        { value: 'Marketing', label: 'Marketing' },
-        { value: 'Design', label: 'Design' },
-        { value: 'Data', label: 'Data Science' },
-        { value: 'HR', label: 'Human Resources' }
-    ];
-    const planStatusOptions = [
-        { value: 'draft', label: t('recruitment.draft') },
-        { value: 'pending_approval', label: t('recruitment.pending_approval') },
-        { value: 'active', label: t('internship.active') },
-        { value: 'closed', label: t('recruitment.closed') }
-    ];
+
+    // const planStatusOptions = [
+    //     { value: 'draft', label: t('recruitment.draft') },
+    //     { value: 'pending_approval', label: t('recruitment.pending_approval') },
+    //     { value: 'request_edit', label: t('recruitment.request_edit') },
+    //     { value: 'active', label: t('internship.active') },
+    //     { value: 'closed', label: t('recruitment.closed') }
+    // ];
+
+    const getPlanStatusOptions = () => {
+        const currentStatus = String(initialValues?.status || 'draft');
+
+        if (currentStatus === 'draft') {
+            return [
+                { value: 'draft', label: t('recruitment.draft') },
+                { value: 'pending_approval', label: t('recruitment.pending_approval') },
+                { value: 'closed', label: t('recruitment.closed') }
+            ];
+        }
+
+        if (currentStatus === 'pending_approval') {
+            return [{ value: 'pending_approval', label: t('recruitment.pending_approval') }];
+        }
+
+        return [
+            { value: 'draft', label: t('recruitment.draft') },
+            { value: 'pending_approval', label: t('recruitment.pending_approval') },
+            { value: 'request_edit', label: t('recruitment.request_edit') },
+            { value: 'active', label: t('internship.active') },
+            { value: 'closed', label: t('recruitment.closed') }
+        ];
+    };
+
+    const [submitType, setSubmitType] = useState<'draft' | 'submit'>('draft');
 
     useEffect(() => {
         if (open) {
@@ -83,11 +105,12 @@ export const RecruitmentPlanModal = ({
         try {
             const planDepartment =
                 values.positions?.[0]?.department?.trim() || initialValues?.department?.trim() || 'Engineering';
+
             const formData = {
                 name: values.name,
                 batch: values.batch,
                 department: planDepartment,
-                status: values.status,
+                status: submitType === 'submit' ? 'pending_approval' : 'draft',
                 description: values.description,
                 startDate: values.period ? values.period[0].format('YYYY-MM-DD') : '',
                 endDate: values.period ? values.period[1].format('YYYY-MM-DD') : '',
@@ -97,11 +120,9 @@ export const RecruitmentPlanModal = ({
             if (initialValues?.id) {
                 await http.patch(`/recruitment-plans/${initialValues.id}`, formData);
             } else {
-                await http.post('/recruitment-plans', {
-                    ...formData,
-                    status: 'draft'
-                });
+                await http.post('/recruitment-plans', formData);
             }
+
             message.success(t('common.success'));
             onSuccess();
         } catch (error) {
@@ -121,7 +142,7 @@ export const RecruitmentPlanModal = ({
             title={getTitle()}
             open={open}
             onCancel={onCancel}
-            onOk={() => form.submit()}
+            // onOk={() => form.submit()}
             confirmLoading={isLoading}
             width={isMobile ? 'calc(100vw - 24px)' : isLaptop ? 700 : 800}
             destroyOnClose
@@ -132,7 +153,39 @@ export const RecruitmentPlanModal = ({
                               {t('common.close')}
                           </Button>
                       ]
-                    : undefined
+                    : [
+                          <>
+                              <Button key='cancel' onClick={onCancel}>
+                                  {t('common.cancel')}
+                              </Button>
+                              <Button
+                                  key='draft'
+                                  type='default'
+                                  style={{
+                                      borderColor: '#f59e0b',
+                                      color: '#f59e0b'
+                                  }}
+                                  loading={isLoading}
+                                  onClick={() => {
+                                      setSubmitType('draft');
+                                      form.submit();
+                                  }}
+                              >
+                                  {t('recruitment.save_draft')}
+                              </Button>
+                              <Button
+                                  key='submit'
+                                  type='primary'
+                                  loading={isLoading}
+                                  onClick={() => {
+                                      setSubmitType('submit');
+                                      form.submit();
+                                  }}
+                              >
+                                  {t('recruitment.request_approval')}
+                              </Button>
+                          </>
+                      ]
             }
         >
             <Form
@@ -172,7 +225,10 @@ export const RecruitmentPlanModal = ({
                                         name='status'
                                         rules={[{ required: true, message: t('common.required_field') }]}
                                     >
-                                        <Select options={planStatusOptions} />
+                                        <Select
+                                            options={getPlanStatusOptions()}
+                                            disabled={initialValues?.status === 'pending_approval'}
+                                        />
                                     </Form.Item>
                                 </Col>
                             )}
@@ -236,7 +292,7 @@ export const RecruitmentPlanModal = ({
                                                             { required: true, message: t('common.required_field') }
                                                         ]}
                                                     >
-                                                        <Select options={departmentOptions} />
+                                                        <DepartmentSelect />
                                                     </Form.Item>
                                                 </Col>
                                             </Row>

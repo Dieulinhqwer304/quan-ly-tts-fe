@@ -6,19 +6,7 @@ import {
     EyeOutlined,
     MoreOutlined
 } from '@ant-design/icons';
-import {
-    Button,
-    Card,
-    Input,
-    Select,
-    Space,
-    Table,
-    Tag,
-    Typography,
-    message,
-    Dropdown,
-    MenuProps
-} from 'antd';
+import { Button, Card, Input, Select, Space, Table, Tag, Typography, message, Dropdown, MenuProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +15,7 @@ import { JobPosition } from '../../../services/Recruitment/jobPositions';
 import { RecruitmentJobModal } from './components/RecruitmentJobModal';
 import { JobFormValues } from './components/RecruitmentJobModal';
 import { Modal } from 'antd';
+import { DepartmentSelect } from '../../../components/CommonSelect/DepartmentSelect';
 
 const { Title, Text } = Typography;
 
@@ -336,7 +325,7 @@ export const RecruitmentJobList = () => {
                             style={{ width: 300 }}
                             onChange={(e) => setSearchText(e.target.value)}
                         />
-                        <Select
+                        {/* <Select
                             defaultValue='All'
                             style={{ width: 160 }}
                             onChange={setDepartmentFilter}
@@ -347,7 +336,8 @@ export const RecruitmentJobList = () => {
                                 { value: 'Design', label: 'Design' },
                                 { value: 'Data', label: 'Data Science' }
                             ]}
-                        />
+                        /> */}
+                        <DepartmentSelect onChange={(val) => setDepartmentFilter(val)} />
                     </Space>
                     <Space>
                         <Text type='secondary'>
