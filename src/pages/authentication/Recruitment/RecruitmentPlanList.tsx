@@ -131,21 +131,56 @@ export const RecruitmentPlanList = () => {
     const getActionMenu = (record: RecruitmentPlan): MenuProps => {
         const status = String(record.status || '').toLowerCase();
 
-        const canEdit = status !== 'pending_approval';
+        if (status === 'pending_approval') {
+            return {
+                items: [{ key: 'view', label: t('common.view') }],
+                onClick: (e) => handleMenuClick(e, record)
+            };
+        }
 
+        if (status === 'active') {
+            return {
+                items: [
+                    { key: 'view', label: t('common.view') },
+                    { key: 'delete', label: t('common.delete'), danger: true }
+                ],
+                onClick: (e) => handleMenuClick(e, record)
+            };
+        }
+
+        if (status === 'closed') {
+            return {
+                items: [
+                    { key: 'view', label: t('common.view') },
+                    { key: 'delete', label: t('common.delete'), danger: true }
+                ],
+                onClick: (e) => handleMenuClick(e, record)
+            };
+        }
+
+        if (status === 'request_edit') {
+            return {
+                items: [
+                    { key: 'view', label: t('common.view') },
+                    adjustingApprovalsByPlanId[record.id]
+                        ? { key: 'view_adjustment_request', label: 'Xem yêu cầu chỉnh sửa' }
+                        : null,
+                    { key: 'edit', label: t('common.edit') },
+                    { type: 'divider' },
+                    { key: 'delete', label: t('common.delete'), danger: true }
+                ].filter(Boolean),
+                onClick: (e) => handleMenuClick(e, record)
+            };
+        }
+
+        // default = draft
         return {
             items: [
                 { key: 'view', label: t('common.view') },
-
-                adjustingApprovalsByPlanId[record.id]
-                    ? { key: 'view_adjustment_request', label: 'Xem yêu cầu chỉnh sửa' }
-                    : null,
-
-                canEdit ? { key: 'edit', label: t('common.edit') } : null,
-
+                { key: 'edit', label: t('common.edit') },
                 { type: 'divider' },
                 { key: 'delete', label: t('common.delete'), danger: true }
-            ].filter(Boolean) as MenuProps['items'],
+            ],
             onClick: (e) => handleMenuClick(e, record)
         };
     };
@@ -187,24 +222,24 @@ export const RecruitmentPlanList = () => {
             key: 'startDate',
             render: (text) => <Text type='secondary'>{text}</Text>
         },
-        {
-            title: t('candidate.total_applications'),
-            dataIndex: 'candidates',
-            key: 'candidates',
-            render: (count) => (
-                <div
-                    style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
-                    onClick={() => navigate(RouteConfig.CVList.path)}
-                >
-                    <Avatar.Group maxCount={3} size='small'>
-                        <Avatar src={`https://i.pravatar.cc/150?u=${count}`} />
-                    </Avatar.Group>
-                    <Text type='secondary' style={{ marginLeft: 8, fontSize: '12px' }}>
-                        +{count}
-                    </Text>
-                </div>
-            )
-        },
+        // {
+        //     title: t('candidate.total_applications'),
+        //     dataIndex: 'candidates',
+        //     key: 'candidates',
+        //     render: (count) => (
+        //         <div
+        //             style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
+        //             onClick={() => navigate(RouteConfig.CVList.path)}
+        //         >
+        //             <Avatar.Group maxCount={3} size='small'>
+        //                 <Avatar src={`https://i.pravatar.cc/150?u=${count}`} />
+        //             </Avatar.Group>
+        //             <Text type='secondary' style={{ marginLeft: 8, fontSize: '12px' }}>
+        //                 +{count}
+        //             </Text>
+        //         </div>
+        //     )
+        // },
         {
             title: t('common.status'),
             dataIndex: 'status',

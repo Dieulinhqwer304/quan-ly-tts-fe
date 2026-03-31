@@ -6,7 +6,7 @@ import {
     EyeOutlined,
     MoreOutlined
 } from '@ant-design/icons';
-import { Button, Card, Input, Select, Space, Table, Tag, Typography, message, Dropdown, MenuProps } from 'antd';
+import { Button, Card, Input, Select, Space, Table, Tag, Typography, message, Dropdown, MenuProps, Avatar } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,9 @@ import { RecruitmentJobModal } from './components/RecruitmentJobModal';
 import { JobFormValues } from './components/RecruitmentJobModal';
 import { Modal } from 'antd';
 import { DepartmentSelect } from '../../../components/CommonSelect/DepartmentSelect';
+import { useNavigate } from 'react-router-dom';
+import { RouteConfig } from '../../../constants';
+import { notify } from '../../../utils/notify';
 
 const { Title, Text } = Typography;
 
@@ -34,6 +37,7 @@ const normalizeJobStatus = (status?: string): 'draft' | 'open' | 'closed' | 'on_
 };
 
 export const RecruitmentJobList = () => {
+    const navigate = useNavigate();
     const { t } = useTranslation();
     const [searchText, setSearchText] = useState('');
     const [departmentFilter, setDepartmentFilter] = useState('All');
@@ -44,11 +48,15 @@ export const RecruitmentJobList = () => {
     const [jobPositionsData, setJobPositionsData] = useState<any>(null);
     const [planOptions, setPlanOptions] = useState<RecruitmentPlanOption[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [planFilter, setPlanFilter] = useState('all');
 
     const fetchJobs = async () => {
         setIsLoading(true);
         try {
             const params: any = {};
+            if (planFilter !== 'all') {
+                params.planId = planFilter;
+            }
             if (searchText) {
                 params.searcher = JSON.stringify({ keyword: searchText, field: 'title' });
             }
@@ -105,13 +113,13 @@ export const RecruitmentJobList = () => {
             fetchJobs();
         } catch (error) {
             console.error(error);
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         }
     };
 
     const handleCreate = () => {
         if (planOptions.length === 0) {
-            message.warning('Chưa có kế hoạch tuyển dụng Active để tạo tin tuyển dụng.');
+            notify.warning('Chưa có kế hoạch tuyển dụng Active để tạo tin tuyển dụng.');
             return;
         }
         setEditingJob(null);
@@ -134,11 +142,11 @@ export const RecruitmentJobList = () => {
     const handleDelete = async (record: JobPosition) => {
         try {
             await http.delete(`/job-positions/${record.id}`);
-            message.success(t('common.success'));
+            notify.success(t('common.success'));
             fetchJobs();
         } catch (error) {
             console.error(error);
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         }
     };
 
@@ -200,12 +208,43 @@ export const RecruitmentJobList = () => {
             )
         },
         {
+            title: t('recruitment.plan'),
+            dataIndex: 'campaign',
+            key: 'campaign',
+            render: (text: string) => <Text>{text}</Text>
+        },
+        {
             title: t('common.department'),
             dataIndex: 'department',
             key: 'department',
             render: (text: any) => <Tag color='blue'>{text}</Tag>
         },
 
+        {
+            title: t('candidate.total_applications'),
+            dataIndex: 'totalApplications',
+            key: 'totalApplications',
+            render: (count: number, record: any) => (
+                <div
+                    style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', color: '#1677ff' }}
+                    onClick={() =>
+                        navigate(RouteConfig.CVList.path, {
+                            state: {
+                                jobId: record.id,
+                                planId: record.campaignId
+                            }
+                        })
+                    }
+                >
+                    <Avatar.Group maxCount={3} size='small'>
+                        <Avatar src={`https://i.pravatar.cc/150?u=${count}`} />
+                    </Avatar.Group>
+                    <Text type='secondary' style={{ marginLeft: 8, fontSize: '12px' }}>
+                        +{count}
+                    </Text>
+                </div>
+            )
+        },
         // {
         //     title: t('recruitment.fulfillment'),
         //     key: 'fulfillment',
@@ -337,7 +376,22 @@ export const RecruitmentJobList = () => {
                                 { value: 'Data', label: 'Data Science' }
                             ]}
                         /> */}
-                        <DepartmentSelect onChange={(val) => setDepartmentFilter(val)} />
+                        <DepartmentSelect
+                            onChange={(val) => setDepartmentFilter(val)}
+                            placeholder={t('common.select_department')}
+                        />
+                        <Select
+                            value={planFilter}
+                            style={{ width: 200 }}
+                            onChange={setPlanFilter}
+                            options={[
+                                { value: 'all', label: t('recruitment.all_plans') },
+                                ...planOptions.map((p) => ({
+                                    value: p.value,
+                                    label: p.label
+                                }))
+                            ]}
+                        />
                     </Space>
                     <Space>
                         <Text type='secondary'>

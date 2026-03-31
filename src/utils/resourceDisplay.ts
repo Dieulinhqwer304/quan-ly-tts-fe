@@ -33,11 +33,21 @@ export const getCompactFileLabel = (resourceUrl?: string, fallbackLabel = 'Tai l
 
     try {
         const parsedUrl = new URL(resourceUrl);
-        const pathSegment = getLastPathSegment(parsedUrl.pathname || '');
-        const hostname = parsedUrl.hostname.replace(/^www\./, '');
-        return shortenLabel(pathSegment || hostname || fallbackLabel);
+        let fileName = getLastPathSegment(parsedUrl.pathname || '');
+
+        if (fileName.includes('-')) {
+            fileName = fileName.substring(fileName.indexOf('-') + 1);
+        }
+
+        return fileName || fallbackLabel; 
     } catch {
-        return shortenLabel(getLastPathSegment(resourceUrl) || resourceUrl || fallbackLabel);
+        let fileName = getLastPathSegment(resourceUrl);
+
+        if (fileName.includes('-')) {
+            fileName = fileName.substring(fileName.indexOf('-') + 1);
+        }
+
+        return fileName || fallbackLabel;
     }
 };
 

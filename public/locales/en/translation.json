@@ -82,7 +82,9 @@
         "salary": "Salary",
         "save_draft": "Save Draft",
         "request_approval": "Request Approval",
-        "request_edit": "Request Edit"
+        "request_edit": "Request Edit",
+        "all_plans": "All Plans",
+        "plan": "Plan"
     },
     "internship": {
         "management": "Internship Management",
@@ -152,7 +154,8 @@
         "invalid_email": "Invalid email",
         "description": "Description",
         "reply": "Reply",
-        "locked": "Locked"
+        "locked": "Locked",
+        "select_department": "Select Department"
     },
     "candidate": {
         "screening": "CV Screening",
@@ -210,7 +213,8 @@
         "just_now": "Just now",
         "via_website": "via Website",
         "auto_screened": "Auto-screened",
-        "converted_to_intern": "Converted to Intern"
+        "converted_to_intern": "Converted to Intern",
+        "position_name": "Position Name"
     },
     "interview": {
         "schedule_title": "Schedule Interviews",

@@ -43,6 +43,7 @@ import { UserManagement } from './pages/authentication/Admin/UserManagement';
 import { PermissionManagement } from './pages/authentication/Admin/PermissionManagement';
 import { MentorEvaluation } from './pages/authentication/Internship/MentorEvaluation';
 import SettingPage from './pages/authentication/SettingPage/SettingPage';
+import { setMessageInstance } from './utils/notify';
 
 const ADMIN_ROLES = ['admin', 'super_admin'];
 const RECRUITMENT_ROLES = ['hr', ...ADMIN_ROLES];
@@ -263,49 +264,58 @@ const dashboardRoutes: RouteObject[] = [
     }
 ];
 
-export const App: FC = () => {
+const AppContent: FC = () => {
+    const { message } = AntApp.useApp();
+
+    setMessageInstance(message);
+    return (
+        <NotificationProvider>
+            <AuthProvider>
+                <BrowserRouter>
+                    <Routes>
+                        <Route path='/' element={<RootLayout />}>
+                            <Route path={RouteConfig.PublicJobBoard.path} element={<JobBoardPage />} />
+                            <Route path={RouteConfig.PublicJobDetail.path} element={<JobDetailPage />} />
+
+                            <Route element={<AuthLayout />}>
+                                <Route path={RouteConfig.LoginPage.path} element={<LoginPage />} />
+                                <Route path={RouteConfig.Logout.path} element={<FormLogout />} />
+                            </Route>
+
+                            <Route
+                                path={RouteConfig.ModuleSelection.path}
+                                element={
+                                    <ProtectRoute>
+                                        <ModuleSelectionPage />
+                                    </ProtectRoute>
+                                }
+                            />
+
+                            <Route element={<DashboardLayout />}>
+                                {dashboardRoutes
+                                    .filter((r) => r.path !== RouteConfig.ModuleSelection.path)
+                                    .map((route) => (
+                                        <Route key={route.path} path={route.path} element={route.element} />
+                                    ))}
+                            </Route>
+
+                            <Route path={RouteConfig.InternalErrorPage.path} element={<InternalErrorPage />} />
+                            <Route path={RouteConfig.ForbiddenPage.path} element={<ForbiddenPage />} />
+                            <Route path={RouteConfig.NotFoundPage.path} element={<NotFoundPage />} />
+                            <Route path='*' element={<NotFoundPage />} />
+                        </Route>
+                    </Routes>
+                </BrowserRouter>
+            </AuthProvider>
+        </NotificationProvider>
+    );
+};
+
+export const App = () => {
     return (
         <ConfigProvider theme={themeConfig}>
             <AntApp>
-                <NotificationProvider>
-                    <AuthProvider>
-                        <BrowserRouter>
-                            <Routes>
-                                <Route path='/' element={<RootLayout />}>
-                                    <Route path={RouteConfig.PublicJobBoard.path} element={<JobBoardPage />} />
-                                    <Route path={RouteConfig.PublicJobDetail.path} element={<JobDetailPage />} />
-
-                                    <Route element={<AuthLayout />}>
-                                        <Route path={RouteConfig.LoginPage.path} element={<LoginPage />} />
-                                        <Route path={RouteConfig.Logout.path} element={<FormLogout />} />
-                                    </Route>
-
-                                    <Route
-                                        path={RouteConfig.ModuleSelection.path}
-                                        element={
-                                            <ProtectRoute>
-                                                <ModuleSelectionPage />
-                                            </ProtectRoute>
-                                        }
-                                    />
-
-                                    <Route element={<DashboardLayout />}>
-                                        {dashboardRoutes
-                                            .filter((r) => r.path !== RouteConfig.ModuleSelection.path)
-                                            .map((route) => (
-                                                <Route key={route.path} path={route.path} element={route.element} />
-                                            ))}
-                                    </Route>
-
-                                    <Route path={RouteConfig.InternalErrorPage.path} element={<InternalErrorPage />} />
-                                    <Route path={RouteConfig.ForbiddenPage.path} element={<ForbiddenPage />} />
-                                    <Route path={RouteConfig.NotFoundPage.path} element={<NotFoundPage />} />
-                                    <Route path='*' element={<NotFoundPage />} />
-                                </Route>
-                            </Routes>
-                        </BrowserRouter>
-                    </AuthProvider>
-                </NotificationProvider>
+                <AppContent />
             </AntApp>
         </ConfigProvider>
     );

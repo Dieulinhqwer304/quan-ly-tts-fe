@@ -12,9 +12,10 @@ interface Props {
     value?: string;
     onChange?: (value: string) => void;
     style?: React.CSSProperties;
+    placeholder?: string | 'Chọn';
 }
 
-export const DepartmentSelect = ({ value, onChange, style }: Props) => {
+export const DepartmentSelect = ({ value, onChange, style, placeholder }: Props) => {
     const [options, setOptions] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -48,7 +49,7 @@ export const DepartmentSelect = ({ value, onChange, style }: Props) => {
             options={options}
             loading={loading}
             style={style || { width: '100%' }}
-            placeholder='Select department'
+            placeholder={placeholder || 'Chọn'}
         />
     );
 };

@@ -1,19 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { ColumnsType } from 'antd/es/table';
-import {
-    Avatar,
-    Badge,
-    Button,
-    Card,
-    Input,
-    Tabs,
-    Tag,
-    Typography,
-    Table,
-    message,
-    Dropdown,
-    MenuProps,
-} from 'antd';
+import { Avatar, Badge, Button, Card, Input, Tabs, Tag, Typography, Table, message, Dropdown, MenuProps } from 'antd';
 import {
     CheckCircleOutlined,
     CloseCircleOutlined,
@@ -22,7 +9,7 @@ import {
     MoreOutlined,
     CalendarOutlined
 } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { http } from '../../../utils/http';
 import { Candidate } from '../../../services/Recruitment/candidates';
@@ -117,6 +104,10 @@ export const CVList = () => {
     });
     const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
     const [convertingCandidate, setConvertingCandidate] = useState<Candidate | null>(null);
+    
+    const location = useLocation();
+    const jobId = location.state?.jobId;
+    const planId = location.state?.planId;
 
     const fetchSummary = async () => {
         try {
@@ -131,6 +122,9 @@ export const CVList = () => {
         setIsLoading(true);
         try {
             const params: any = {};
+            if (jobId) params.jobId = jobId;
+            if (planId) params.planId = planId;
+
             if (searchText.trim()) params.q = searchText.trim();
             if (activeTab !== 'all') {
                 params.status = activeTab;
@@ -191,7 +185,9 @@ export const CVList = () => {
 
         try {
             await Promise.all(selectedRowKeys.map((id) => http.patch(`/candidates/${id}`, { status })));
-            message.success(status === 'shortlisted' ? 'Đã shortlist các hồ sơ đã chọn.' : 'Đã từ chối các hồ sơ đã chọn.');
+            message.success(
+                status === 'shortlisted' ? 'Đã shortlist các hồ sơ đã chọn.' : 'Đã từ chối các hồ sơ đã chọn.'
+            );
             setSelectedRowKeys([]);
 
             const nextTab = getTabForStatus(status);
@@ -246,7 +242,7 @@ export const CVList = () => {
             )
         },
         {
-            title: t('candidate.job_title'),
+            title: t('candidate.position_name'),
             dataIndex: 'job',
             key: 'job',
             render: (job: any) => <Text style={{ fontSize: '13px' }}>{job?.title}</Text>

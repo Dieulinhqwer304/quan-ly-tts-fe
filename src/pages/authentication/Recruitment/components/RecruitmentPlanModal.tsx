@@ -53,9 +53,9 @@ export const RecruitmentPlanModal = ({
     // ];
 
     const getPlanStatusOptions = () => {
-        const currentStatus = String(initialValues?.status || 'draft');
+        const s = String(initialValues?.status || 'draft');
 
-        if (currentStatus === 'draft') {
+        if (s === 'draft') {
             return [
                 { value: 'draft', label: t('recruitment.draft') },
                 { value: 'pending_approval', label: t('recruitment.pending_approval') },
@@ -63,17 +63,27 @@ export const RecruitmentPlanModal = ({
             ];
         }
 
-        if (currentStatus === 'pending_approval') {
+        if (s === 'pending_approval') {
             return [{ value: 'pending_approval', label: t('recruitment.pending_approval') }];
         }
 
-        return [
-            { value: 'draft', label: t('recruitment.draft') },
-            { value: 'pending_approval', label: t('recruitment.pending_approval') },
-            { value: 'request_edit', label: t('recruitment.request_edit') },
-            { value: 'active', label: t('internship.active') },
-            { value: 'closed', label: t('recruitment.closed') }
-        ];
+        if (s === 'request_edit') {
+            return [
+                { value: 'draft', label: t('recruitment.draft') },
+                { value: 'pending_approval', label: t('recruitment.pending_approval') },
+                { value: 'closed', label: t('recruitment.closed') }
+            ];
+        }
+
+        if (s === 'active') {
+            return [{ value: 'closed', label: t('recruitment.closed') }];
+        }
+
+        if (s === 'closed') {
+            return [{ value: 'closed', label: t('recruitment.closed') }];
+        }
+
+        return [];
     };
 
     const [submitType, setSubmitType] = useState<'draft' | 'submit'>('draft');
@@ -110,7 +120,7 @@ export const RecruitmentPlanModal = ({
                 name: values.name,
                 batch: values.batch,
                 department: planDepartment,
-                status: submitType === 'submit' ? 'pending_approval' : 'draft',
+                status: initialValues?.id ? values.status : submitType === 'submit' ? 'pending_approval' : 'draft',
                 description: values.description,
                 startDate: values.period ? values.period[0].format('YYYY-MM-DD') : '',
                 endDate: values.period ? values.period[1].format('YYYY-MM-DD') : '',
@@ -153,39 +163,51 @@ export const RecruitmentPlanModal = ({
                               {t('common.close')}
                           </Button>
                       ]
-                    : [
-                          <>
-                              <Button key='cancel' onClick={onCancel}>
-                                  {t('common.cancel')}
-                              </Button>
-                              <Button
-                                  key='draft'
-                                  type='default'
-                                  style={{
-                                      borderColor: '#f59e0b',
-                                      color: '#f59e0b'
-                                  }}
-                                  loading={isLoading}
-                                  onClick={() => {
-                                      setSubmitType('draft');
-                                      form.submit();
-                                  }}
-                              >
-                                  {t('recruitment.save_draft')}
-                              </Button>
-                              <Button
-                                  key='submit'
-                                  type='primary'
-                                  loading={isLoading}
-                                  onClick={() => {
-                                      setSubmitType('submit');
-                                      form.submit();
-                                  }}
-                              >
-                                  {t('recruitment.request_approval')}
-                              </Button>
-                          </>
-                      ]
+                    : initialValues?.id
+                      ? [
+                            // 👉 EDIT MODE
+                            <Button key='cancel' onClick={onCancel}>
+                                {t('common.cancel')}
+                            </Button>,
+                            <Button
+                                key='save'
+                                type='primary'
+                                loading={isLoading}
+                                onClick={() => {
+                                    setSubmitType('draft');
+                                    form.submit();
+                                }}
+                            >
+                                {t('common.save')}
+                            </Button>
+                        ]
+                      : [
+                            <Button key='cancel' onClick={onCancel}>
+                                {t('common.cancel')}
+                            </Button>,
+                            <Button
+                                key='draft'
+                                style={{ borderColor: '#f59e0b', color: '#f59e0b' }}
+                                loading={isLoading}
+                                onClick={() => {
+                                    setSubmitType('draft');
+                                    form.submit();
+                                }}
+                            >
+                                {t('recruitment.save_draft')}
+                            </Button>,
+                            <Button
+                                key='submit'
+                                type='primary'
+                                loading={isLoading}
+                                onClick={() => {
+                                    setSubmitType('submit');
+                                    form.submit();
+                                }}
+                            >
+                                {t('recruitment.request_approval')}
+                            </Button>
+                        ]
             }
         >
             <Form
@@ -227,7 +249,10 @@ export const RecruitmentPlanModal = ({
                                     >
                                         <Select
                                             options={getPlanStatusOptions()}
-                                            disabled={initialValues?.status === 'pending_approval'}
+                                            disabled={
+                                                viewOnly ||
+                                                ['pending_approval', 'closed'].includes(initialValues?.status || '')
+                                            }
                                         />
                                     </Form.Item>
                                 </Col>
