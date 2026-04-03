@@ -200,7 +200,7 @@ export const InternList = () => {
                                                 {user?.fullName}
                                             </Text>
                                             <Text type='secondary' style={{ fontSize: '12px' }}>
-                                                {user?.email || 'Thực tập sinh'}
+                                                {user?.email || '\u0054h\u1ef1c t\u1eadp sinh'}
                                             </Text>
                                         </div>
                                     </Space>
@@ -261,7 +261,7 @@ export const InternList = () => {
                                 : null,
                             isMentorView
                                 ? {
-                                      title: 'GĐ 1 (Thử việc)',
+                                      title: 'G\u0110 1 (Th\u1eed vi\u1ec7c)',
                                       key: 'eval_phase1',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Probation');
@@ -291,7 +291,7 @@ export const InternList = () => {
                                                       navigate(RouteConfig.MentorEvaluation.getPath(record.id))
                                                   }
                                               >
-                                                  Đánh giá
+                                                  {'\u0110\u00e1nh gi\u00e1'}
                                               </Button>
                                           );
                                       }
@@ -299,7 +299,7 @@ export const InternList = () => {
                                 : null,
                             isMentorView
                                 ? {
-                                      title: 'GĐ 2 (Dự án)',
+                                      title: 'G\u0110 2 (D\u1ef1 \u00e1n)',
                                       key: 'eval_phase2',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Mid-term');
@@ -307,7 +307,7 @@ export const InternList = () => {
                                               return (
                                                   <div
                                                       onClick={() =>
-                                                          navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                          navigate(RouteConfig.MentorEvalPhase2.getPath(record.id))
                                                       }
                                                       style={{ cursor: 'pointer' }}
                                                   >
@@ -326,10 +326,10 @@ export const InternList = () => {
                                                   size='small'
                                                   type='dashed'
                                                   onClick={() =>
-                                                      navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                      navigate(RouteConfig.MentorEvalPhase2.getPath(record.id))
                                                   }
                                               >
-                                                  Đánh giá
+                                                  {'\u0110\u00e1nh gi\u00e1'}
                                               </Button>
                                           );
                                       }
@@ -337,7 +337,7 @@ export const InternList = () => {
                                 : null,
                             isMentorView
                                 ? {
-                                      title: 'GĐ Cuối',
+                                      title: 'G\u0110 cu\u1ed1i',
                                       key: 'eval_final',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Final');
@@ -345,7 +345,7 @@ export const InternList = () => {
                                               return (
                                                   <div
                                                       onClick={() =>
-                                                          navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                          navigate(RouteConfig.MentorEvalFinal.getPath(record.id))
                                                       }
                                                       style={{ cursor: 'pointer' }}
                                                   >
@@ -364,10 +364,10 @@ export const InternList = () => {
                                                   size='small'
                                                   type='dashed'
                                                   onClick={() =>
-                                                      navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                      navigate(RouteConfig.MentorEvalFinal.getPath(record.id))
                                                   }
                                               >
-                                                  Đánh giá
+                                                  {'\u0110\u00e1nh gi\u00e1'}
                                               </Button>
                                           );
                                       }

@@ -1,33 +1,28 @@
-import { SaveOutlined, InfoCircleOutlined } from '@ant-design/icons';
-import {
-    Avatar,
-    Button,
-    Card,
-    Col,
-    Form,
-    Input,
-    Rate,
-    Row,
-    Select,
-    Space,
-    Typography,
-    message,
-    Divider,
-    Tag
-} from 'antd';
+﻿import { InfoCircleOutlined, SaveOutlined } from '@ant-design/icons';
+import { Avatar, Button, Card, Col, Form, Input, InputNumber, Row, Select, Space, Typography, message } from 'antd';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { RouteConfig } from '../../../constants';
-import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { http } from '../../../utils/http';
 import { getProfile } from '../../../services/auth/profile';
+import { http } from '../../../utils/http';
 import { showSuccessToast } from '../../../utils';
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
 
+interface EvaluationRecord {
+    id: string;
+    type: string;
+    strengths?: string | null;
+    weaknesses?: string | null;
+    feedback?: string | null;
+    overallScore?: number | null;
+    technicalScore?: number | null;
+    attitudeScore?: number | null;
+    teamworkScore?: number | null;
+}
+
 export const MentorEvalPhase1 = () => {
-    const { t } = useTranslation();
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
     const [form] = Form.useForm();
@@ -38,23 +33,56 @@ export const MentorEvalPhase1 = () => {
     const [mentorProfile, setMentorProfile] = useState<any>(null);
 
     useEffect(() => {
-        const fetchIntern = async () => {
+        const loadData = async () => {
             if (!id) return;
+
             setIsInternLoading(true);
             try {
-                const res = await http.get(`/interns/${id}`);
-                setInternData(res);
+                const [internRes, evaluations] = await Promise.all([
+                    http.get(`/interns/${id}`),
+                    http.get<EvaluationRecord[]>(`/evaluations/intern/${id}`)
+                ]);
+
+                setInternData(internRes);
+
+                const currentEvaluation = (evaluations || []).find((item) => item.type === 'Probation');
+                if (currentEvaluation) {
+                    const derivedAttitude = currentEvaluation.attitudeScore
+                        ? Math.max(1, Math.min(5, Number((currentEvaluation.attitudeScore / 2).toFixed(1))))
+                        : undefined;
+                    const derivedTechnical = currentEvaluation.technicalScore
+                        ? Math.max(1, Math.min(5, Number((currentEvaluation.technicalScore / 2).toFixed(1))))
+                        : undefined;
+                    const derivedTeamwork = currentEvaluation.teamworkScore
+                        ? Math.max(1, Math.min(5, Number((currentEvaluation.teamworkScore / 2).toFixed(1))))
+                        : undefined;
+
+                    form.setFieldsValue({
+                        learningSpeed: derivedAttitude,
+                        punctuality: derivedAttitude,
+                        communication: derivedTeamwork,
+                        codeQuality: derivedTechnical,
+                        strengths: currentEvaluation.strengths || '',
+                        improvements: currentEvaluation.weaknesses || '',
+                        proceedToPhase2: currentEvaluation.feedback || undefined,
+                        overallScore: currentEvaluation.overallScore ?? undefined
+                    });
+                }
             } catch (error) {
                 console.error(error);
+                message.error('Khong the tai du lieu danh gia giai doan 1.');
             } finally {
                 setIsInternLoading(false);
             }
         };
-        fetchIntern();
-    }, [id]);
+
+        void loadData();
+    }, [form, id]);
 
     useEffect(() => {
-        getProfile().then((res) => setMentorProfile(res)).catch(() => { });
+        void getProfile()
+            .then((res) => setMentorProfile(res))
+            .catch(() => setMentorProfile(null));
     }, []);
 
     const onFinish = async (values: any) => {
@@ -64,21 +92,23 @@ export const MentorEvalPhase1 = () => {
         try {
             await http.post('/evaluations', {
                 internId: id,
-                internName: internData.user?.fullName || internData.name,
                 mentorId: mentorProfile?.id,
                 mentorName: mentorProfile?.fullName,
-                type: 'Probation', // Phase 1
-                attitudeScore: Math.round(((values.learningSpeed + values.punctuality) / 2) * 2),
-                technicalScore: Math.round(values.codeQuality * 2),
-                teamworkScore: Math.round(values.communication * 2),
-                feedback: values.strengths ? `${values.strengths}\n\nImprovements: ${values.improvements}` : values.improvements,
-                date: new Date().toISOString()
+                type: 'Probation',
+                attitudeScore: Math.round(((Number(values.learningSpeed) + Number(values.punctuality)) / 2) * 2),
+                technicalScore: Math.round(Number(values.codeQuality) * 2),
+                teamworkScore: Math.round(Number(values.communication) * 2),
+                overallScore: Number(values.overallScore),
+                strengths: values.strengths,
+                weaknesses: values.improvements,
+                feedback: values.proceedToPhase2
             });
 
-            showSuccessToast({ title: 'Gửi đánh giá giai đoạn 1 thành công' });
-            navigate(RouteConfig.InternList.path);
-        } catch {
-            message.error(t('common.error'));
+            showSuccessToast({ title: '\u0110\u00e3 l\u01b0u \u0111\u00e1nh gi\u00e1 giai \u0111o\u1ea1n 1' });
+            navigate(RouteConfig.MentorInternList.path);
+        } catch (error) {
+            console.error(error);
+            message.error('Khong the luu danh gia giai doan 1.');
         } finally {
             setIsProcessing(false);
         }
@@ -87,7 +117,7 @@ export const MentorEvalPhase1 = () => {
     if (isInternLoading) {
         return (
             <div style={{ padding: '24px', textAlign: 'center' }}>
-                <Typography.Text>{t('common.loading')}</Typography.Text>
+                <Typography.Text>{'\u0110ang t\u1ea3i d\u1eef li\u1ec7u...'}</Typography.Text>
             </div>
         );
     }
@@ -101,25 +131,27 @@ export const MentorEvalPhase1 = () => {
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    marginBottom: '24px'
+                    marginBottom: '24px',
+                    flexWrap: 'wrap',
+                    gap: '16px'
                 }}
             >
                 <Space align='center'>
                     <Title level={3} style={{ margin: 0 }}>
-                        {t('eval.phase1_title')}
+                        {'\u0110\u00e1nh gi\u00e1 giai \u0111o\u1ea1n 1'}
                     </Title>
                 </Space>
                 <Space>
-                    <Button icon={<SaveOutlined />} onClick={() => message.info(t('eval.draft_saved'))}>
-                        {t('eval.save_draft')}
-                    </Button>
-                    <Button type='primary' onClick={() => form.submit()} loading={isProcessing}>
-                        {t('eval.submit_eval')}
+                    <Button icon={<SaveOutlined />} onClick={() => form.submit()} loading={isProcessing}>
+                        {'L\u01b0u \u0111\u00e1nh gi\u00e1'}
                     </Button>
                 </Space>
             </div>
 
-            <Card bordered={false} style={{ borderRadius: '12px', marginBottom: '24px', background: '#e6f7ff' }}>
+            <Card
+                bordered={false}
+                style={{ borderRadius: '12px', marginBottom: '24px', border: '1px solid #E2E8F0' }}
+            >
                 <Row align='middle' gutter={24}>
                     <Col>
                         <Avatar size={64} src={intern?.user?.avatarUrl || intern?.avatar} />
@@ -129,113 +161,123 @@ export const MentorEvalPhase1 = () => {
                             {intern?.user?.fullName || intern?.name}
                         </Title>
                         <Text type='secondary'>
-                            {intern?.track} • {intern?.id}
+                            {intern?.track || '\u01afu ti\u00ean ch\u01b0a c\u00f3 track'} | {intern?.user?.email || 'Khong co email'}
                         </Text>
-                        <div style={{ marginTop: '4px' }}>
-                            <Tag color='blue'>Xét duyệt tháng 1-2</Tag>
-                            <Tag color='cyan'>Giai đoạn đào tạo</Tag>
-                        </div>
                     </Col>
                 </Row>
             </Card>
 
             <Form form={form} layout='vertical' onFinish={onFinish}>
                 <Card
-                    title={t('eval.core_perf')}
+                    title={'Ch\u1ea5m \u0111i\u1ec3m chi ti\u1ebft'}
                     bordered={false}
-                    style={{ borderRadius: '12px', marginBottom: '24px' }}
+                    style={{ borderRadius: '12px', marginBottom: '24px', border: '1px solid #E2E8F0' }}
                 >
-                    <Row gutter={48}>
-                        <Col span={12}>
+                    <Row gutter={16}>
+                        <Col xs={24} md={12}>
                             <Form.Item
-                                label={t('eval.learning_speed')}
+                                label={'T\u1ed1c \u0111\u1ed9 h\u1ecdc h\u1ecfi (1-5)'}
                                 name='learningSpeed'
-                                rules={[{ required: true }]}
+                                rules={[{ required: true, message: 'Vui long cham diem.' }]}
                             >
-                                <Rate allowHalf />
+                                <InputNumber min={1} max={5} step={0.5} style={{ width: '100%' }} />
                             </Form.Item>
-                            <Text type='secondary' style={{ fontSize: '12px' }}>
-                                {t('eval.learning_speed_desc')}
-                            </Text>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                             <Form.Item
-                                label={t('candidate.communication')}
+                                label={'Giao ti\u1ebfp (1-5)'}
                                 name='communication'
-                                rules={[{ required: true }]}
+                                rules={[{ required: true, message: 'Vui long cham diem.' }]}
                             >
-                                <Rate allowHalf />
+                                <InputNumber min={1} max={5} step={0.5} style={{ width: '100%' }} />
                             </Form.Item>
-                            <Text type='secondary' style={{ fontSize: '12px' }}>
-                                {t('eval.communication_desc')}
-                            </Text>
                         </Col>
-                    </Row>
-                    <Divider />
-                    <Row gutter={48}>
-                        <Col span={12}>
-                            <Form.Item label={t('eval.punctuality')} name='punctuality' rules={[{ required: true }]}>
-                                <Rate allowHalf />
+                        <Col xs={24} md={12}>
+                            <Form.Item
+                                label={'\u0110\u00fang gi\u1edd / k\u1ef7 lu\u1eadt (1-5)'}
+                                name='punctuality'
+                                rules={[{ required: true, message: 'Vui long cham diem.' }]}
+                            >
+                                <InputNumber min={1} max={5} step={0.5} style={{ width: '100%' }} />
                             </Form.Item>
-                            <Text type='secondary' style={{ fontSize: '12px' }}>
-                                {t('eval.punctuality_desc')}
-                            </Text>
                         </Col>
-                        <Col span={12}>
-                            <Form.Item label={t('eval.code_quality')} name='codeQuality' rules={[{ required: true }]}>
-                                <Rate allowHalf />
+                        <Col xs={24} md={12}>
+                            <Form.Item
+                                label={'Ch\u1ea5t l\u01b0\u1ee3ng c\u00f4ng vi\u1ec7c (1-5)'}
+                                name='codeQuality'
+                                rules={[{ required: true, message: 'Vui long cham diem.' }]}
+                            >
+                                <InputNumber min={1} max={5} step={0.5} style={{ width: '100%' }} />
                             </Form.Item>
-                            <Text type='secondary' style={{ fontSize: '12px' }}>
-                                {t('eval.code_quality_desc')}
-                            </Text>
                         </Col>
                     </Row>
                 </Card>
 
                 <Card
-                    title={t('eval.detailed_assessment')}
+                    title={'Nh\u1eadn x\u00e9t chi ti\u1ebft'}
                     bordered={false}
-                    style={{ borderRadius: '12px', marginBottom: '24px' }}
+                    style={{ borderRadius: '12px', marginBottom: '24px', border: '1px solid #E2E8F0' }}
                 >
                     <Form.Item
-                        label={t('eval.strengths')}
+                        label={'\u0110i\u1ec3m m\u1ea1nh'}
                         name='strengths'
-                        rules={[{ required: true, message: t('common.required_field') }]}
+                        rules={[{ required: true, message: 'Vui long nhap diem manh.' }]}
                     >
-                        <TextArea rows={3} placeholder={t('eval.strengths_placeholder')} />
+                        <TextArea rows={4} placeholder='Nhap nhung diem manh noi bat cua thuc tap sinh.' />
                     </Form.Item>
 
                     <Form.Item
-                        label={t('eval.improvements')}
+                        label={'\u0110i\u1ec3m y\u1ebfu'}
                         name='improvements'
-                        rules={[{ required: true, message: t('common.required_field') }]}
+                        rules={[{ required: true, message: 'Vui long nhap diem yeu.' }]}
                     >
-                        <TextArea rows={3} placeholder={t('eval.improvements_placeholder')} />
+                        <TextArea rows={4} placeholder='Nhap nhung diem can cai thien.' />
                     </Form.Item>
-                </Card>
 
-                <Card title={t('eval.recommendation')} bordered={false} style={{ borderRadius: '12px' }}>
-                    <Form.Item label={t('eval.proceed_q')} name='proceedToPhase2' rules={[{ required: true }]}>
+                    <Form.Item label={'\u0110\u1ec1 xu\u1ea5t sau giai \u0111o\u1ea1n 1'} name='proceedToPhase2'>
                         <Select
                             options={[
-                                { value: 'yes', label: t('eval.ready_projects') },
-                                { value: 'extended_training', label: t('eval.extended_training') },
-                                { value: 'no', label: t('eval.not_meeting') }
+                                {
+                                    value: 'san_sang_sang_gd2',
+                                    label: 'San sang sang giai doan 2'
+                                },
+                                { value: 'can_dao_tao_them', label: 'Can dao tao them' },
+                                { value: 'chua_dat', label: 'Chua dat yeu cau' }
                             ]}
                         />
                     </Form.Item>
+
+                    <Form.Item
+                        label={'\u0110i\u1ec3m t\u1ed5ng k\u1ebft giai \u0111o\u1ea1n 1'}
+                        name='overallScore'
+                        rules={[{ required: true, message: 'Vui long nhap diem tong ket.' }]}
+                    >
+                        <InputNumber min={0} max={10} step={0.1} style={{ width: '100%' }} />
+                    </Form.Item>
+
                     <div
                         style={{
-                            background: '#f6ffed',
+                            background: '#F8FAFC',
                             padding: '16px',
                             borderRadius: '8px',
-                            border: '1px solid #b7eb8f'
+                            border: '1px solid #E2E8F0',
+                            marginBottom: '16px'
                         }}
                     >
                         <Space>
-                            <InfoCircleOutlined style={{ color: '#10B981' }} />
-                            <Text>{t('eval.advancing_info')}</Text>
+                            <InfoCircleOutlined style={{ color: '#2563EB' }} />
+                            <Text>
+                                {
+                                    '\u0110i\u1ec3m t\u1ed5ng k\u1ebft n\u00e0y s\u1ebd \u0111\u01b0\u1ee3c l\u01b0u ri\u00eang \u0111\u1ec3 d\u00f9ng cho c\u00e1c giai \u0111o\u1ea1n ti\u1ebfp theo.'
+                                }
+                            </Text>
                         </Space>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <Button type='primary' onClick={() => form.submit()} loading={isProcessing}>
+                            {'G\u1eedi \u0111\u00e1nh gi\u00e1'}
+                        </Button>
                     </div>
                 </Card>
             </Form>

@@ -111,6 +111,9 @@ export const RouteConfig = {
     InternLearningPath: {
         path: '/training/intern/learning-path'
     },
+    InternEvaluation: {
+        path: '/training/intern/evaluations'
+    },
     InternTest: {
         path: '/training/intern/test',
         getPath: (quizId?: string, moduleId?: string) => {

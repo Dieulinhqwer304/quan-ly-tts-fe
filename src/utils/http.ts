@@ -2,6 +2,23 @@ import { message } from 'antd';
 import axios, { AxiosInstance } from 'axios';
 import Cookies from 'js-cookie';
 
+const DEFAULT_API_BASE_URL = 'http://localhost:10010/';
+
+const normalizeBaseUrl = (value?: string) => {
+    const baseUrl = String(value || '').trim() || DEFAULT_API_BASE_URL;
+    return baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+};
+
+const API_BASE_URL = normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL);
+
+const redirectToLogin = () => {
+    Cookies.remove('accessToken', { path: '/' });
+
+    if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+    }
+};
+
 class Http {
     instance: AxiosInstance;
     private instancePublic: AxiosInstance;
@@ -50,44 +67,41 @@ class Http {
     }
 
     constructor() {
-        // Instance cho các API cần authentication
         this.instance = axios.create({
-            baseURL: 'http://localhost:10010/',
+            baseURL: API_BASE_URL,
             timeout: 10000,
             headers: {
                 'Content-Type': 'application/json'
             },
-            withCredentials: true // Cho phép gửi cookie trong request
+            withCredentials: true
         });
 
-        // Instance cho các API public không cần authentication
         this.instancePublic = axios.create({
-            baseURL: 'http://localhost:10010/',
+            baseURL: API_BASE_URL,
             timeout: 10000,
             headers: {
                 'Content-Type': 'application/json'
             },
-            withCredentials: false // Không gửi cookie trong request
+            withCredentials: false
         });
 
         this.instancePublic.interceptors.response.use(
             (response) => {
                 const res = response.data;
                 if (res.errorCode !== 0) {
-                    message.error(res.message || 'Có lỗi xảy ra');
+                    message.error(res.message || 'Co loi xay ra');
                     return Promise.reject(res);
                 }
                 return this.normalizeSuccessResponse(res);
             },
             (error) => {
                 if (error.response) {
-                    message.error(error.response.data?.message || 'Có lỗi xảy ra');
+                    message.error(error.response.data?.message || 'Co loi xay ra');
                 }
                 return Promise.reject(error);
             }
         );
 
-        // Thêm interceptor để xử lý request cho instance có authentication
         this.instance.interceptors.request.use(
             (config) => {
                 const token = Cookies.get('accessToken');
@@ -96,51 +110,46 @@ class Http {
                 }
                 return config;
             },
-            (error) => {
-                return Promise.reject(error);
-            }
+            (error) => Promise.reject(error)
         );
 
-        // Thêm interceptor để xử lý response cho instance có authentication
         this.instance.interceptors.response.use(
             (response) => {
                 const res = response.data;
                 if (res.errorCode !== 0) {
                     if (res.errorCode === 1003) {
-                        message.error(res.message || 'Phiên đăng nhập đã hết hạn');
-                        Cookies.remove('accessToken');
-                        // window.location.href = '/login';
+                        message.error(res.message || 'Phien dang nhap da het han');
+                        redirectToLogin();
                     } else {
-                        message.error(res.message || 'Có lỗi xảy ra');
+                        message.error(res.message || 'Co loi xay ra');
                     }
                     return Promise.reject(res);
                 }
                 return this.normalizeSuccessResponse(res);
             },
             (error) => {
-                // Xử lý các lỗi HTTP status codes (nếu có)
                 if (error.response) {
                     const { status, data } = error.response;
                     switch (status) {
                         case 401:
-                            message.error(data?.message || 'Phiên đăng nhập đã hết hạn');
+                            message.error(data?.message || 'Phien dang nhap da het han');
+                            redirectToLogin();
                             break;
                         case 403:
-                            message.error('Bạn không có quyền truy cập');
+                            message.error('Ban khong co quyen truy cap');
                             break;
                         default:
-                            message.error(data?.message || 'Có lỗi xảy ra');
+                            message.error(data?.message || 'Co loi xay ra');
                             break;
                     }
                 } else {
-                    message.error('Không thể kết nối đến server');
+                    message.error('Khong the ket noi den server');
                 }
                 return Promise.reject(error);
             }
         );
     }
 
-    // Getter cho instance public
     get public() {
         return this.instancePublic;
     }
@@ -155,6 +164,5 @@ export interface HttpClient {
     interceptors: unknown;
 }
 
-// Xử lý type cast cho axios instance để khớp với interceptor return value
 export const http = new Http().instance as unknown as HttpClient;
 export const httpPublic = new Http().public as unknown as HttpClient;

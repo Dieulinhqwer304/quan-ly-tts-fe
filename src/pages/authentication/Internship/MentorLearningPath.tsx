@@ -1,6 +1,9 @@
 import {
+  DownloadOutlined,
   DeleteOutlined,
   EditOutlined,
+  FileTextOutlined,
+  LinkOutlined,
   PlusOutlined,
   SaveOutlined,
 } from '@ant-design/icons';
@@ -47,6 +50,9 @@ interface LearningModuleItem {
   title: string;
   description?: string;
   orderIndex: number;
+  finalAssessmentDescription?: string | null;
+  finalAssessmentFileUrl?: string | null;
+  finalAssessmentLinkUrl?: string | null;
   contents?: ModuleContentItem[];
 }
 
@@ -62,6 +68,11 @@ interface LearningPathFormValues {
   description?: string;
 }
 
+interface ModuleAssessmentFormValues {
+  finalAssessmentDescription?: string;
+  finalAssessmentLinkUrl?: string;
+}
+
 export const MentorLearningPath = () => {
   const [paths, setPaths] = useState<LearningPathItem[]>([]);
   const [selectedPathId, setSelectedPathId] = useState<string>('');
@@ -72,6 +83,7 @@ export const MentorLearningPath = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isSavingPath, setIsSavingPath] = useState(false);
   const [isCreatingPath, setIsCreatingPath] = useState(false);
+  const [isDeletingPath, setIsDeletingPath] = useState(false);
 
   const [moduleModalOpen, setModuleModalOpen] = useState(false);
   const [editingModule, setEditingModule] = useState<LearningModuleItem | null>(null);
@@ -79,11 +91,15 @@ export const MentorLearningPath = () => {
   const [editingContent, setEditingContent] = useState<ModuleContentItem | null>(null);
   const [documentFileList, setDocumentFileList] = useState<UploadFile[]>([]);
   const [existingDocumentUrls, setExistingDocumentUrls] = useState<string[]>([]);
+  const [assessmentModalOpen, setAssessmentModalOpen] = useState(false);
+  const [assessmentFileList, setAssessmentFileList] = useState<UploadFile[]>([]);
+  const [existingAssessmentFileUrl, setExistingAssessmentFileUrl] = useState<string>('');
   const [pathModalOpen, setPathModalOpen] = useState(false);
 
   const [pathForm] = Form.useForm();
   const [moduleForm] = Form.useForm();
   const [contentForm] = Form.useForm();
+  const [assessmentForm] = Form.useForm<ModuleAssessmentFormValues>();
   const [createPathForm] = Form.useForm();
 
   const selectedModule = useMemo(
@@ -201,6 +217,21 @@ export const MentorLearningPath = () => {
     }
   };
 
+  const removePath = async () => {
+    if (!selectedPathId) return;
+
+    try {
+      setIsDeletingPath(true);
+      await http.delete(`/learning-paths/${selectedPathId}`);
+      message.success('Đã xóa lộ trình đào tạo');
+      await loadPaths();
+    } catch {
+      message.error('Không thể xóa lộ trình đào tạo');
+    } finally {
+      setIsDeletingPath(false);
+    }
+  };
+
   const openCreateModule = () => {
     setEditingModule(null);
     moduleForm.resetFields();
@@ -283,6 +314,18 @@ export const MentorLearningPath = () => {
     setContentModalOpen(true);
   };
 
+  const openAssessmentModal = () => {
+    if (!selectedModule) return;
+
+    assessmentForm.setFieldsValue({
+      finalAssessmentDescription: selectedModule.finalAssessmentDescription || '',
+      finalAssessmentLinkUrl: selectedModule.finalAssessmentLinkUrl || '',
+    });
+    setExistingAssessmentFileUrl(selectedModule.finalAssessmentFileUrl || '');
+    setAssessmentFileList([]);
+    setAssessmentModalOpen(true);
+  };
+
   const openEditContent = (content: ModuleContentItem) => {
     setEditingContent(content);
     contentForm.setFieldsValue({
@@ -295,7 +338,7 @@ export const MentorLearningPath = () => {
     setContentModalOpen(true);
   };
 
-  const uploadDocumentFile = async (file: File): Promise<string> => {
+  const uploadStoredFile = async (file: File): Promise<string> => {
     const uploadFormData = new FormData();
     uploadFormData.append('file', file);
 
@@ -318,6 +361,33 @@ export const MentorLearningPath = () => {
     return fileUrl || fileName;
   };
 
+  const submitAssessment = async () => {
+    if (!selectedModule || !selectedPathId) return;
+
+    try {
+      const values = await assessmentForm.validateFields();
+      const uploadedAssessmentFileUrl = assessmentFileList[0]?.originFileObj
+        ? await uploadStoredFile(assessmentFileList[0].originFileObj as File)
+        : existingAssessmentFileUrl || null;
+
+      await http.patch(`/modules/${selectedModule.id}`, {
+        learningPathId: selectedPathId,
+        finalAssessmentDescription: values.finalAssessmentDescription?.trim() || null,
+        finalAssessmentLinkUrl: values.finalAssessmentLinkUrl?.trim() || null,
+        finalAssessmentFileUrl: uploadedAssessmentFileUrl,
+      });
+
+      showUpdateSuccessToast('bài kiểm tra cuối module');
+      setAssessmentModalOpen(false);
+      setAssessmentFileList([]);
+      await loadPathDetail(selectedPathId);
+    } catch (error: any) {
+      if (!error?.errorFields) {
+        message.error('Không thể lưu bài kiểm tra cuối module');
+      }
+    }
+  };
+
   const submitContent = async () => {
     if (!selectedModuleId) return;
 
@@ -327,7 +397,7 @@ export const MentorLearningPath = () => {
         documentFileList
           .map((fileItem) => fileItem.originFileObj)
           .filter(Boolean)
-          .map((file) => uploadDocumentFile(file as File)),
+          .map((file) => uploadStoredFile(file as File)),
       );
       const documentUrls = Array.from(new Set([...existingDocumentUrls, ...uploadedDocumentUrls]));
       const payload = {
@@ -438,7 +508,27 @@ export const MentorLearningPath = () => {
                       </Form.Item>
                     </Col>
                   </Row>
-                  <Row justify='end' style={{ marginTop: 4 }}>
+                  <Row justify='end' align='middle' gutter={12} style={{ marginTop: 4 }}>
+                    <Col flex='none'>
+                      <Popconfirm
+                        title='Xóa lộ trình này?'
+                        description='Lộ trình và danh sách học phần của lộ trình này sẽ không còn hiển thị nữa.'
+                        okText='Xóa'
+                        cancelText='Hủy'
+                        onConfirm={removePath}
+                        disabled={!selectedPathId}
+                      >
+                        <Button
+                          danger
+                          type='text'
+                          icon={<DeleteOutlined />}
+                          loading={isDeletingPath}
+                          disabled={!selectedPathId}
+                          aria-label='Xóa lộ trình'
+                          style={{ paddingInline: 6 }}
+                        />
+                      </Popconfirm>
+                    </Col>
                     <Col xs={24} sm={14} md={10} xl={8}>
                       <Button
                         type='primary'
@@ -513,62 +603,112 @@ export const MentorLearningPath = () => {
               style={{ height: '100%' }}
               bodyStyle={{ minHeight: 220 }}
               extra={
-                <Button icon={<PlusOutlined />} type='primary' onClick={openCreateContent} disabled={!selectedModuleId}>
-                  Thêm bài giảng
-                </Button>
+                <Space wrap>
+                  <Button
+                    icon={<PlusOutlined />}
+                    type='primary'
+                    onClick={openAssessmentModal}
+                    disabled={!selectedModuleId}
+                  >
+                    Bai kiem tra cuoi
+                  </Button>
+                  <Button icon={<PlusOutlined />} type='primary' onClick={openCreateContent} disabled={!selectedModuleId}>
+                    Them bai giang
+                  </Button>
+                </Space>
               }
               loading={isLoading}
             >
               {!selectedModule ? (
-                <Empty description='Hãy chọn học phần để quản lý bài giảng' />
+                <Empty description='Hay chon hoc phan de quan ly bai giang' />
               ) : (
-                <List
-                  dataSource={selectedModule.contents || []}
-                  locale={{ emptyText: 'Chưa có bài giảng trong học phần này' }}
-                  renderItem={(content) => (
-                    <List.Item
-                      actions={[
-                        <Button type='text' icon={<EditOutlined />} onClick={() => openEditContent(content)} />,
-                        <Popconfirm
-                          title='Xóa bài giảng này?'
-                          okText='Xóa'
-                          cancelText='Hủy'
-                          onConfirm={() => removeContent(content.id)}
-                        >
-                          <Button danger type='text' icon={<DeleteOutlined />} />
-                        </Popconfirm>,
-                      ]}
-                    >
-                      <List.Item.Meta
-                        title={content.title}
-                        description={
-                          <Space direction='vertical' size={6} style={{ width: '100%' }}>
-                            <Text type='secondary' style={{ wordBreak: 'break-all' }}>
-                              Video: {content.contentUrl ? getCompactLinkLabel(content.contentUrl, 'Khong co URL') : 'Không có URL'}
-                            </Text>
-                            {content.metadata?.assessmentFileUrl ? (
-                              <Text type='secondary' style={{ wordBreak: 'break-word' }}>
-                                Đánh giá: {getCompactLinkLabel(content.metadata.assessmentFileUrl, 'Mo danh gia')}
+                <Space direction='vertical' size={16} style={{ width: '100%' }}>
+                  <List
+                    dataSource={selectedModule.contents || []}
+                    locale={{ emptyText: 'Chua co bai giang trong hoc phan nay' }}
+                    renderItem={(content) => (
+                      <List.Item
+                        actions={[
+                          <Button type='text' icon={<EditOutlined />} onClick={() => openEditContent(content)} />,
+                          <Popconfirm
+                            title='Xoa bai giang nay?'
+                            okText='Xoa'
+                            cancelText='Huy'
+                            onConfirm={() => removeContent(content.id)}
+                          >
+                            <Button danger type='text' icon={<DeleteOutlined />} />
+                          </Popconfirm>,
+                        ]}
+                      >
+                        <List.Item.Meta
+                          title={content.title}
+                          description={
+                            <Space direction='vertical' size={6} style={{ width: '100%' }}>
+                              <Text type='secondary' style={{ wordBreak: 'break-all' }}>
+                                Video: {content.contentUrl ? getCompactLinkLabel(content.contentUrl, 'Khong co URL') : 'Khong co URL'}
                               </Text>
-                            ) : null}
-                            {Array.isArray(content.metadata?.documentUrls) && content.metadata.documentUrls.length > 0 ? (
-                              <Text type='secondary'>
-                                Tài liệu đính kèm:{' '}
-                                {content.metadata.documentUrls
-                                  .slice(0, 2)
-                                  .map((url) => getCompactFileLabel(url))
-                                  .join(', ')}
-                                {content.metadata.documentUrls.length > 2
-                                  ? ` +${content.metadata.documentUrls.length - 2} file`
-                                  : ''}
-                              </Text>
-                            ) : null}
-                          </Space>
-                        }
-                      />
-                    </List.Item>
-                  )}
-                />
+                              {content.metadata?.assessmentFileUrl ? (
+                                <Text type='secondary' style={{ wordBreak: 'break-word' }}>
+                                  Danh gia: {getCompactLinkLabel(content.metadata.assessmentFileUrl, 'Mo danh gia')}
+                                </Text>
+                              ) : null}
+                              {Array.isArray(content.metadata?.documentUrls) && content.metadata.documentUrls.length > 0 ? (
+                                <Text type='secondary'>
+                                  Tai lieu dinh kem:{' '}
+                                  {content.metadata.documentUrls
+                                    .slice(0, 2)
+                                    .map((url) => getCompactFileLabel(url))
+                                    .join(', ')}
+                                  {content.metadata.documentUrls.length > 2
+                                    ? ` +${content.metadata.documentUrls.length - 2} file`
+                                    : ''}
+                                </Text>
+                              ) : null}
+                            </Space>
+                          }
+                        />
+                      </List.Item>
+                    )}
+                  />
+
+                  <Card
+                    size='small'
+                    title='Bai kiem tra cuoi module'
+                    style={{ borderRadius: 12, background: '#FAFCFF', border: '1px solid #E2E8F0' }}
+                    extra={
+                      <Button type='link' style={{ paddingInline: 0 }} onClick={openAssessmentModal}>
+                        Cap nhat
+                      </Button>
+                    }
+                  >
+                    <Space direction='vertical' size={12} style={{ width: '100%' }}>
+                      <Text>
+                        {selectedModule.finalAssessmentDescription || 'Chua co mo ta cho bai kiem tra cuoi module nay.'}
+                      </Text>
+                      <Space wrap size={[8, 8]}>
+                        {selectedModule.finalAssessmentFileUrl ? (
+                          <Button
+                            icon={<DownloadOutlined />}
+                            onClick={() => window.open(selectedModule.finalAssessmentFileUrl!, '_blank', 'noopener,noreferrer')}
+                          >
+                            {getCompactFileLabel(selectedModule.finalAssessmentFileUrl, 'Tai lieu bai kiem tra')}
+                          </Button>
+                        ) : null}
+                        {selectedModule.finalAssessmentLinkUrl ? (
+                          <Button
+                            icon={<LinkOutlined />}
+                            onClick={() => window.open(selectedModule.finalAssessmentLinkUrl!, '_blank', 'noopener,noreferrer')}
+                          >
+                            {getCompactLinkLabel(selectedModule.finalAssessmentLinkUrl, 'Mo link tai lieu')}
+                          </Button>
+                        ) : null}
+                        {!selectedModule.finalAssessmentFileUrl && !selectedModule.finalAssessmentLinkUrl ? (
+                          <Text type='secondary'>Chua co file hoac link tai lieu cho module nay.</Text>
+                        ) : null}
+                      </Space>
+                    </Space>
+                  </Card>
+                </Space>
               )}
             </Card>
           </Col>
@@ -619,6 +759,44 @@ export const MentorLearningPath = () => {
         </Form>
       </Modal>
 
+      <Modal
+        title={selectedModule ? `Bai kiem tra cuoi: ${selectedModule.title}` : 'Bai kiem tra cuoi module'}
+        open={assessmentModalOpen}
+        onCancel={() => {
+          setAssessmentModalOpen(false);
+          setAssessmentFileList([]);
+        }}
+        onOk={submitAssessment}
+        destroyOnClose
+      >
+        <Form form={assessmentForm} layout='vertical'>
+          <Form.Item label='Upload tai lieu'>
+            <Upload
+              maxCount={1}
+              fileList={assessmentFileList}
+              beforeUpload={() => false}
+              onChange={({ fileList }) => setAssessmentFileList(fileList.slice(-1))}
+            >
+              <Button icon={<FileTextOutlined />}>Chon tai lieu</Button>
+            </Upload>
+            {existingAssessmentFileUrl ? (
+              <Button
+                type='link'
+                style={{ paddingInline: 0, marginTop: 8 }}
+                onClick={() => window.open(existingAssessmentFileUrl, '_blank', 'noopener,noreferrer')}
+              >
+                {getCompactFileLabel(existingAssessmentFileUrl, 'Tai lieu hien tai')}
+              </Button>
+            ) : null}
+          </Form.Item>
+          <Form.Item label='Duong link tai lieu' name='finalAssessmentLinkUrl'>
+            <Input placeholder='https://...' />
+          </Form.Item>
+          <Form.Item label='Mo ta' name='finalAssessmentDescription'>
+            <Input.TextArea rows={4} placeholder='Mo ta yeu cau, cach nop va tieu chi danh gia.' />
+          </Form.Item>
+        </Form>
+      </Modal>
       <Modal
         title={editingContent ? 'Cập nhật bài giảng' : 'Thêm bài giảng'}
         open={contentModalOpen}

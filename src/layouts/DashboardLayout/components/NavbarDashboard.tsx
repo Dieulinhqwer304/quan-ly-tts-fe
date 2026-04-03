@@ -200,6 +200,12 @@ export const NavbarDashboard = ({ collapsed, isMobile, isLaptop, mobileOpen, onM
                               label: t('menu.task_board'),
                               onClick: () => navigate(RouteConfig.InternTaskBoard.path),
                               icon: <UnorderedListOutlined />
+                          },
+                          {
+                              key: 'intern-eval',
+                              label: t('menu.evaluations'),
+                              onClick: () => navigate(RouteConfig.InternEvaluation.path),
+                              icon: <CheckCircleOutlined />
                           }
                       ]
                   }
@@ -272,6 +278,7 @@ export const NavbarDashboard = ({ collapsed, isMobile, isLaptop, mobileOpen, onM
 
         if (isIntern && path.includes('/training/intern/learning-path')) return ['intern-dash'];
         if (isIntern && path.includes('/training/intern/dashboard')) return ['intern-dash'];
+        if (isIntern && path.includes('/training/intern/evaluations')) return ['intern-eval'];
         if (isIntern && path.includes('/training/intern/test')) return ['intern-dash'];
         if (isIntern && path.includes('/training/intern/tasks')) return ['intern-tasks'];
 
@@ -456,3 +463,4 @@ export const NavbarDashboard = ({ collapsed, isMobile, isLaptop, mobileOpen, onM
 };
 
 export default NavbarDashboard;
+

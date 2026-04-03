@@ -9,6 +9,9 @@ export interface LearningModule {
     status: 'ready' | 'in_progress' | 'locked';
     passingScore: number;
     isRequired: boolean;
+    finalAssessmentDescription?: string | null;
+    finalAssessmentFileUrl?: string | null;
+    finalAssessmentLinkUrl?: string | null;
     contents?: any[];
     quizzes?: any[];
 }

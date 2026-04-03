@@ -25,7 +25,7 @@ import { RecruitmentPlanList } from './pages/authentication/Recruitment/Recruitm
 import { RecruitmentJobList } from './pages/authentication/Recruitment/RecruitmentJobList';
 import { CVList } from './pages/authentication/Candidate/CVList';
 import { CVDetail } from './pages/authentication/Candidate/CVDetail';
-import { InterviewSchedule } from './pages/authentication/Candidate/InterviewSchedule';
+import { InterviewSchedule } from './pages/authentication/Candidate/InterviewWorkspace';
 import { OnboardingList } from './pages/authentication/Internship/OnboardingList';
 import { InternList } from './pages/authentication/Internship/InternList';
 import { MentorRequestList } from './pages/authentication/Recruitment/MentorRequestList';
@@ -35,6 +35,7 @@ import { MentorTaskManagement } from './pages/authentication/Internship/MentorTa
 import { MentorEvalPhase2 } from './pages/authentication/Internship/MentorEvalPhase2';
 import { MentorEvalFinal } from './pages/authentication/Internship/MentorEvalFinal';
 import { InternDashboard } from './pages/authentication/Internship/InternDashboard';
+import { InternEvaluation } from './pages/authentication/Internship/InternEvaluation';
 import { InternLearningPath } from './pages/authentication/Internship/InternLearningPath';
 import { InternTest } from './pages/authentication/Internship/InternTest';
 import { InternTaskBoard } from './pages/authentication/Internship/InternTaskBoard';
@@ -217,6 +218,14 @@ const dashboardRoutes: RouteObject[] = [
         element: (
             <ProtectRoute allowedRoles={['intern']}>
                 <InternLearningPath />
+            </ProtectRoute>
+        )
+    },
+    {
+        path: RouteConfig.InternEvaluation.path,
+        element: (
+            <ProtectRoute allowedRoles={['intern']}>
+                <InternEvaluation />
             </ProtectRoute>
         )
     },

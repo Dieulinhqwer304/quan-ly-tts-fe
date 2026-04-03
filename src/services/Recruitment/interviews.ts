@@ -1,119 +1,214 @@
 import { http } from '../../utils/http';
-import {
-    ResponseListSuccess,
-    ResponseDetailSuccess,
-    SearchParams,
-    PaginateParams
-} from '../../utils/types/ServiceResponse';
+import { PaginateParams, ResponseDetailSuccess, ResponseListSuccess, SearchParams } from '../../utils/types/ServiceResponse';
 
-export interface Interview {
+export type InterviewStatus = 'scheduled' | 'completed' | 'cancelled' | 'rescheduled';
+export type InvitationMailStatus = 'pending' | 'sent' | 'failed';
+
+export interface InterviewSchedule {
     id: string;
     candidateId: string;
-    candidate?: {
-        id: string;
-        fullName: string;
-    };
+    candidateName: string;
+    candidateEmail: string;
+    candidatePhone?: string | null;
     jobId: string;
-    job?: {
-        id: string;
-        title: string;
-    };
-    interviewDate: string;
-    interviewTime: string;
+    jobTitle: string;
+    title?: string;
+    interviewerId?: string | null;
+    interviewerName?: string | null;
+    interviewDate: string | null;
+    interviewTime: string | null;
+    scheduledAt: string | null;
+    calendarStart?: string | null;
+    calendarEnd?: string | null;
     durationMinutes: number;
-    format: 'online' | 'in_person';
-    location: string;
-    interviewerId: string;
-    interviewer?: {
-        id: string;
-        fullName: string;
-    };
-    status: 'scheduled' | 'completed' | 'cancelled' | 'rescheduled';
-    notes: string;
-    result?: string;
-    feedback?: string;
+    format: 'online' | 'in_person' | string;
+    location?: string | null;
+    notes?: string | null;
+    status: InterviewStatus;
+    result?: string | null;
+    feedback?: string | null;
+    invitationMailStatus: InvitationMailStatus;
+    invitationSentAt?: string | null;
+    invitationMailError?: string | null;
     createdAt: string;
     updatedAt: string;
+}
+
+export interface InterviewListResponse extends ResponseListSuccess<InterviewSchedule> {
+    hits: InterviewSchedule[];
+    pagination?: {
+        page?: number;
+        pageSize?: number;
+        totalRows: number;
+        totalPages: number;
+    };
 }
 
 export interface GetInterviewsParams {
     pagination?: PaginateParams;
     searcher?: SearchParams;
-    status?: string;
+    status?: InterviewStatus;
+    invitationMailStatus?: InvitationMailStatus;
+    candidateId?: string;
+    jobId?: string;
+    interviewerId?: string;
 }
-
-export const getInterviews = async (params?: GetInterviewsParams): Promise<ResponseListSuccess<Interview>> => {
-    const queryParams: any = {};
-    if (params?.status) queryParams.status = params.status;
-
-    // In searcher is provided, we can add it too
-
-    const result = await http.get<ResponseListSuccess<Interview>>('/interviews', { params: queryParams });
-    return result;
-};
-
-export const getInterview = async (id: string): Promise<ResponseDetailSuccess<Interview>> => {
-    const result = await http.get<ResponseDetailSuccess<Interview>>(`/interviews/${id}`);
-    return result;
-};
 
 export interface CreateInterviewParams {
     candidateId: string;
-    candidateName: string;
     jobId: string;
-    jobTitle: string;
-    date: string;
-    time: string;
-    duration: string;
+    interviewDate: string;
+    interviewTime: string;
+    durationMinutes?: number;
     format: string;
-    location: string;
-    interviewer: string;
+    location?: string;
+    interviewerId?: string;
     notes?: string;
 }
 
-export const createInterview = async (params: CreateInterviewParams): Promise<ResponseDetailSuccess<Interview>> => {
-    const result = await http.post<ResponseDetailSuccess<Interview>>('/interviews', {
-        candidateId: params.candidateId,
-        jobId: params.jobId,
-        format: params.format,
-        location: params.location,
-        notes: params.notes,
-        interviewDate: params.date,
-        interviewTime: params.time,
-        durationMinutes: parseInt(params.duration) || 45,
-        interviewerId: params.interviewer
-    });
-    return result;
-};
+export interface CreateBatchInterviewParams {
+    candidateIds: string[];
+    jobId: string;
+    interviewDate: string;
+    startTime: string;
+    intervalMinutes: number;
+    durationMinutes?: number;
+    format: string;
+    location?: string;
+    interviewerId?: string;
+    notes?: string;
+}
 
 export interface UpdateInterviewParams {
     id: string;
-    date?: string;
-    time?: string;
-    duration?: string;
+    interviewDate?: string;
+    interviewTime?: string;
+    durationMinutes?: number;
     format?: string;
     location?: string;
-    interviewer?: string;
-    status?: string;
+    interviewerId?: string;
+    status?: InterviewStatus;
     notes?: string;
+    result?: string;
+    feedback?: string;
 }
 
-export const updateInterview = async (params: UpdateInterviewParams): Promise<ResponseDetailSuccess<Interview>> => {
-    const { id, ...data } = params;
-    const result = await http.patch<ResponseDetailSuccess<Interview>>(`/interviews/${id}`, {
-        ...(params.format && { format: params.format }),
-        ...(params.location && { location: params.location }),
-        ...(params.status && { status: params.status }),
-        ...(params.notes && { notes: params.notes }),
-        ...(params.date && { interviewDate: params.date }),
-        ...(params.time && { interviewTime: params.time }),
-        ...(params.duration && { durationMinutes: parseInt(params.duration) }),
-        ...(params.interviewer && { interviewerId: params.interviewer })
-    });
-    return result;
+export interface InterviewMailPreviewItem {
+    id: string;
+    candidateId: string;
+    candidateName: string;
+    candidateEmail: string;
+    jobTitle: string;
+    interviewDate: string | null;
+    interviewTime: string | null;
+    scheduledAt: string | null;
+    interviewerName: string | null;
+    format: string;
+    location: string | null;
+    invitationMailStatus: InvitationMailStatus;
+    invitationSentAt: string | null;
+    invitationMailError: string | null;
+}
+
+export interface InterviewMailPreviewResponse {
+    total: number;
+    schedules: InterviewMailPreviewItem[];
+}
+
+export interface InterviewMailSendResponse {
+    total: number;
+    success: number;
+    failed: number;
+    details: Array<{
+        email: string;
+        status: 'sent' | 'failed';
+        error?: string;
+    }>;
+    schedules: InterviewMailPreviewItem[];
+}
+
+export const getInterviews = async (params?: GetInterviewsParams): Promise<InterviewListResponse> => {
+    const queryParams: Record<string, string | number> = {};
+    if (params?.searcher?.keyword) queryParams.q = params.searcher.keyword;
+    if (params?.status) queryParams.status = params.status;
+    if (params?.invitationMailStatus) queryParams.invitationMailStatus = params.invitationMailStatus;
+    if (params?.candidateId) queryParams.candidateId = params.candidateId;
+    if (params?.jobId) queryParams.jobId = params.jobId;
+    if (params?.interviewerId) queryParams.interviewerId = params.interviewerId;
+    if (params?.pagination?.page) queryParams.page = params.pagination.page;
+    if (params?.pagination?.pageSize) queryParams.pageSize = params.pagination.pageSize;
+
+    const result = await http.get<any>('/interviews', { params: queryParams });
+    const hits = result?.hits || result?.data || [];
+
+    return {
+        errorCode: result.errorCode,
+        data: hits,
+        hits,
+        pagination: result.pagination
+    };
+};
+
+export const getInterview = async (id: string): Promise<ResponseDetailSuccess<InterviewSchedule>> => {
+    const result = await http.get<any>(`/interviews/${id}`);
+
+    return {
+        errorCode: result.errorCode,
+        data: result.data || result
+    };
+};
+
+export const createInterview = async (params: CreateInterviewParams): Promise<ResponseDetailSuccess<InterviewSchedule>> => {
+    const result = await http.post<any>('/interviews', params);
+
+    return {
+        errorCode: result.errorCode,
+        data: result.data || result
+    };
+};
+
+export const createBatchInterviews = async (
+    params: CreateBatchInterviewParams
+): Promise<ResponseDetailSuccess<{ interviews: InterviewSchedule[]; schedule: Array<{ candidateId: string; time: string }> }>> => {
+    const result = await http.post<any>('/interviews/batch', params);
+
+    return {
+        errorCode: result.errorCode,
+        data: result.data || result
+    };
+};
+
+export const updateInterview = async (params: UpdateInterviewParams): Promise<ResponseDetailSuccess<InterviewSchedule>> => {
+    const { id, ...payload } = params;
+    const result = await http.patch<any>(`/interviews/${id}`, payload);
+
+    return {
+        errorCode: result.errorCode,
+        data: result.data || result
+    };
 };
 
 export const deleteInterview = async (id: string): Promise<ResponseDetailSuccess<null>> => {
-    const result = await http.delete<ResponseDetailSuccess<null>>(`/interviews/${id}`);
-    return result;
+    const result = await http.delete<any>(`/interviews/${id}`);
+
+    return {
+        errorCode: result.errorCode,
+        data: result.data || null
+    };
+};
+
+export const previewInterviewInvitations = async (interviewIds: string[]): Promise<InterviewMailPreviewResponse> => {
+    const result = await http.post<any>('/recruitment/mail/interviews/preview', { interviewIds });
+
+    return result.data || result;
+};
+
+export const sendInterviewInvitations = async (params: {
+    interviewIds: string[];
+    subject?: string;
+    introMessage?: string;
+}): Promise<InterviewMailSendResponse> => {
+    const result = await http.post<any>('/recruitment/mail/interviews/send', params);
+
+    return result.data || result;
 };
