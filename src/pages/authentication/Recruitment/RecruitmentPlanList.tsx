@@ -23,6 +23,7 @@ import { RouteConfig } from '../../../constants';
 import { http } from '../../../utils/http';
 import { RecruitmentPlan } from '../../../services/Recruitment/recruitmentPlans';
 import { RecruitmentPlanModal } from './components/RecruitmentPlanModal';
+import { notify } from '../../../utils/notify';
 
 const { Title, Text } = Typography;
 
@@ -118,10 +119,10 @@ export const RecruitmentPlanList = () => {
                 onOk: async () => {
                     try {
                         await http.delete(`/recruitment-plans/${record.id}`);
-                        message.success(t('common.success'));
+                        notify.success(t('common.success'));
                         fetchPlans();
                     } catch {
-                        message.error(t('common.error'));
+                        notify.error(t('common.error'));
                     }
                 }
             });
@@ -353,19 +354,19 @@ export const RecruitmentPlanList = () => {
                             <Input
                                 prefix={<SearchOutlined />}
                                 placeholder={t('recruitment.search_campaigns')}
-                                style={{ width: 200 }}
+                                style={{ width: 200, height: 40 }}
                                 value={searchText}
                                 onChange={(event) => setSearchText(event.target.value)}
                             />
                             <Select
                                 value={departmentFilter}
-                                style={{ width: 160 }}
+                                style={{ width: 160, height: 40 }}
                                 onChange={setDepartmentFilter}
                                 options={departmentOptions}
                             />
                             <Select
                                 value={statusFilter}
-                                style={{ width: 140 }}
+                                style={{ width: 160, height: 40 }}
                                 onChange={setStatusFilter}
                                 options={[
                                     { value: 'all', label: t('recruitment.status_all') },

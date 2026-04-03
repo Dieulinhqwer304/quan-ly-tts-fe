@@ -23,6 +23,7 @@ import { useResponsive } from '../../../../hooks/useResponsive';
 
 import { Candidate } from '../../../../services/Recruitment/candidates';
 import { getCompactFileLabel } from '../../../../utils';
+import { notify } from '../../../../utils/notify';
 
 const { Title, Text } = Typography;
 
@@ -67,11 +68,11 @@ export const CVDetailModal = ({ open, onCancel, candidate: initialCandidate, onU
         setIsProcessing(true);
         try {
             await http.patch(`/candidates/${candidate.id}`, { status: 'shortlisted' });
-            message.success(t('common.success'));
+            notify.success(t('common.success'));
             fetchCandidate();
             onUpdated?.();
         } catch {
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         } finally {
             setIsProcessing(false);
         }
@@ -86,11 +87,11 @@ export const CVDetailModal = ({ open, onCancel, candidate: initialCandidate, onU
                 rejectionReason: rejectReason
             });
             setIsRejectModalOpen(false);
-            message.success(t('common.success'));
+            notify.success(t('common.success'));
             fetchCandidate();
             onUpdated?.();
         } catch {
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         } finally {
             setIsProcessing(false);
         }
@@ -152,17 +153,17 @@ export const CVDetailModal = ({ open, onCancel, candidate: initialCandidate, onU
                                         ? t('candidate.passed_interview')
                                         : candidate.status === 'interview_scheduled'
                                           ? t('candidate.interview_scheduled')
-                                            : candidate.status === 'shortlisted'
-                                              ? t('candidate.shortlisted')
+                                          : candidate.status === 'shortlisted'
+                                            ? t('candidate.shortlisted')
                                             : candidate.status === 'rejected'
                                               ? t('candidate.rejected')
                                               : candidate.status === 'rejected_cv'
                                                 ? t('candidate.tab_reject_cv')
                                                 : candidate.status === 'rejected_interview'
                                                   ? t('candidate.tab_reject_pv')
-                                              : candidate.status === 'converted_to_intern'
-                                                ? t('candidate.converted_to_intern')
-                                                : t('candidate.pending_review')}
+                                                  : candidate.status === 'converted_to_intern'
+                                                    ? t('candidate.converted_to_intern')
+                                                    : t('candidate.pending_review')}
                                 </Tag>
                             </Col>
                         </Row>
@@ -195,20 +196,26 @@ export const CVDetailModal = ({ open, onCancel, candidate: initialCandidate, onU
                                 }}
                             >
                                 <div style={{ textAlign: 'center' }}>
-                                    <FilePdfOutlined style={{ fontSize: '48px', color: '#EF4444', marginBottom: '12px' }} />
+                                    <FilePdfOutlined
+                                        style={{ fontSize: '48px', color: '#EF4444', marginBottom: '12px' }}
+                                    />
                                     <Text strong style={{ display: 'block' }}>
                                         {getCompactFileLabel(candidate.resumeUrl, `${candidate.fullName}_Resume.pdf`)}
                                     </Text>
                                     <Space wrap style={{ marginTop: '12px' }}>
                                         <Button
                                             icon={<DownloadOutlined />}
-                                            onClick={() => window.open(candidate.resumeUrl, '_blank', 'noopener,noreferrer')}
+                                            onClick={() =>
+                                                window.open(candidate.resumeUrl, '_blank', 'noopener,noreferrer')
+                                            }
                                         >
                                             {t('candidate.download_cv')}
                                         </Button>
                                         <Button
                                             type='primary'
-                                            onClick={() => window.open(candidate.resumeUrl, '_blank', 'noopener,noreferrer')}
+                                            onClick={() =>
+                                                window.open(candidate.resumeUrl, '_blank', 'noopener,noreferrer')
+                                            }
                                         >
                                             {t('candidate.click_to_preview')}
                                         </Button>
@@ -222,9 +229,11 @@ export const CVDetailModal = ({ open, onCancel, candidate: initialCandidate, onU
 
                     <div style={{ marginTop: '16px' }}>
                         <Title level={5}>{t('candidate.cover_letter')}</Title>
-                        <Card size='small'>
-                            <Text>{candidate.coverLetter || 'Ứng viên chưa để lại nội dung giới thiệu.'}</Text>
-                        </Card>
+                        <Input.TextArea
+                            value={candidate.coverLetter || 'Ứng viên chưa để lại nội dung giới thiệu.'}
+                            readOnly
+                            rows={4}
+                        />
                     </div>
 
                     <Divider />

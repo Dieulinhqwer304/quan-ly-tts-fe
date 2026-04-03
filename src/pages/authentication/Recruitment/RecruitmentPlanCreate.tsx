@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { RouteConfig } from '../../../constants';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { notify } from '../../../utils/notify';
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -34,7 +35,7 @@ export const RecruitmentPlanCreate = () => {
 
         setTimeout(() => {
             setLoading(false);
-            message.success(t('common.success'));
+            notify.success(t('common.success'));
             navigate(RouteConfig.RecruitmentPlanList.path);
         }, 1500);
     };

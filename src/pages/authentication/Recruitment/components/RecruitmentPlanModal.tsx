@@ -7,6 +7,7 @@ import { useResponsive } from '../../../../hooks/useResponsive';
 import { http } from '../../../../utils/http';
 import { RecruitmentPlan } from '../../../../services/Recruitment/recruitmentPlans';
 import { DepartmentSelect } from '../../../../components/CommonSelect/DepartmentSelect';
+import { notify } from '../../../../utils/notify';
 
 const { RangePicker } = DatePicker;
 
@@ -133,7 +134,7 @@ export const RecruitmentPlanModal = ({
                 await http.post('/recruitment-plans', formData);
             }
 
-            message.success(t('common.success'));
+            notify.success(t('common.success'));
             onSuccess();
         } catch (error) {
             console.error(error);

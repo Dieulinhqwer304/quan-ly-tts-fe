@@ -1,6 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import type { ColumnsType } from 'antd/es/table';
-import { Avatar, Badge, Button, Card, Input, Tabs, Tag, Typography, Table, message, Dropdown, MenuProps } from 'antd';
+import {
+    Avatar,
+    Badge,
+    Button,
+    Card,
+    Input,
+    Tabs,
+    Tag,
+    Typography,
+    Table,
+    message,
+    Dropdown,
+    MenuProps,
+    Select
+} from 'antd';
 import {
     CheckCircleOutlined,
     CloseCircleOutlined,
@@ -9,12 +23,13 @@ import {
     MoreOutlined,
     CalendarOutlined
 } from '@ant-design/icons';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { http } from '../../../utils/http';
 import { Candidate } from '../../../services/Recruitment/candidates';
 import { CVDetailModal } from './components/CVDetailModal';
 import { ConvertToInternModal } from './components/ConvertToInternModal';
+import { notify } from '../../../utils/notify';
 
 const { Title, Text } = Typography;
 
@@ -104,17 +119,47 @@ export const CVList = () => {
     });
     const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
     const [convertingCandidate, setConvertingCandidate] = useState<Candidate | null>(null);
-    
-    const location = useLocation();
-    const jobId = location.state?.jobId;
-    const planId = location.state?.planId;
+    const [searchParams, setSearchParams] = useSearchParams();
+    const jobId = searchParams.get('jobId');
+    const planId = searchParams.get('planId');
+    const [jobFilter, setJobFilter] = useState<string>('all');
+    const [jobOptions, setJobOptions] = useState<any[]>([]);
 
     const fetchSummary = async () => {
         try {
-            const res = await http.get('/candidates/summary');
+            const params: any = {};
+
+            if (jobFilter !== 'all') {
+                params.jobId = jobFilter;
+            } else if (jobId) {
+                params.jobId = jobId;
+            }
+
+            if (planId) {
+                params.planId = planId;
+            }
+
+            const res = await http.get('/candidates/summary', { params });
             setSummary(res as StatusSummary);
         } catch {
-            // non-blocking
+            // ignore
+        }
+    };
+
+    const fetchJobs = async () => {
+        try {
+            const res = await http.get('/job-positions');
+            const jobs = res?.data || [];
+
+            setJobOptions([
+                { value: 'all', label: 'Tất cả vị trí' },
+                ...jobs.map((j: any) => ({
+                    value: j.id,
+                    label: j.title
+                }))
+            ]);
+        } catch (e) {
+            console.error(e);
         }
     };
 
@@ -129,12 +174,15 @@ export const CVList = () => {
             if (activeTab !== 'all') {
                 params.status = activeTab;
             }
+            if (jobFilter !== 'all') {
+                params.jobId = jobFilter;
+            }
             params.page = page;
             params.pageSize = pageSize;
             const res = await http.get('/candidates', { params });
             setCandidatesData(res);
         } catch (error) {
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         } finally {
             setIsLoading(false);
         }
@@ -142,11 +190,22 @@ export const CVList = () => {
 
     useEffect(() => {
         fetchSummary();
+        fetchJobs();
+    }, [jobFilter, jobId, planId]);
+
+    useEffect(() => {
+        fetchJobs();
     }, []);
 
     useEffect(() => {
         fetchCandidates();
-    }, [searchText, activeTab, page, pageSize]);
+    }, [searchText, activeTab, page, pageSize, jobFilter, planId]);
+
+    useEffect(() => {
+        if (jobId) {
+            setJobFilter(jobId);
+        }
+    }, [jobId]);
 
     const handleView = (candidate: Candidate) => {
         setViewingCandidate(candidate);
@@ -157,7 +216,7 @@ export const CVList = () => {
         try {
             await http.patch(`/candidates/${id}`, { status });
             const statusLabel = STATUS_TAG[status]?.label ? t(STATUS_TAG[status].label) : status;
-            message.success(`Đã chuyển trạng thái ${name} -> ${statusLabel}`);
+            notify.success(`Đã chuyển trạng thái ${name} -> ${statusLabel}`);
 
             const nextTab = getTabForStatus(status);
             if (isStatusInTab(activeTab, status)) {
@@ -168,7 +227,7 @@ export const CVList = () => {
             }
             fetchSummary();
         } catch {
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         }
     };
 
@@ -185,7 +244,7 @@ export const CVList = () => {
 
         try {
             await Promise.all(selectedRowKeys.map((id) => http.patch(`/candidates/${id}`, { status })));
-            message.success(
+            notify.success(
                 status === 'shortlisted' ? 'Đã shortlist các hồ sơ đã chọn.' : 'Đã từ chối các hồ sơ đã chọn.'
             );
             setSelectedRowKeys([]);
@@ -199,7 +258,7 @@ export const CVList = () => {
             }
             fetchSummary();
         } catch {
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         }
     };
 
@@ -390,15 +449,47 @@ export const CVList = () => {
                 />
 
                 {/* Search bar */}
-                <div style={{ padding: '16px 0', borderBottom: '1px solid #f0f0f0', marginBottom: 16 }}>
+                <div
+                    style={{
+                        padding: '16px 0',
+                        borderBottom: '1px solid #f0f0f0',
+                        marginBottom: 16,
+                        display: 'flex',
+                        gap: 12,
+                        alignItems: 'center',
+                        flexWrap: 'wrap'
+                    }}
+                >
                     <Input
                         prefix={<SearchOutlined />}
                         placeholder={t('candidate.search_placeholder')}
-                        style={{ width: 300 }}
+                        style={{ width: 300, height: 40 }}
+                        size='large'
                         onChange={(e) => {
                             setSearchText(e.target.value);
                             setPage(1);
                         }}
+                    />
+                    <Select
+                        value={jobFilter}
+                        style={{ width: 220, height: 40 }}
+                        size='large'
+                        onChange={(val) => {
+                            setJobFilter(val);
+                            setPage(1);
+
+                            const newParams = new URLSearchParams(searchParams);
+
+                            if (val === 'all') {
+                                newParams.delete('jobId');
+                                newParams.delete('planId');
+                            } else {
+                                newParams.set('jobId', val);
+                            }
+
+                            setSearchParams(newParams);
+                        }}
+                        options={jobOptions}
                     />
                 </div>
 

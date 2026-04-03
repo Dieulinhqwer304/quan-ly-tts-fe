@@ -39,6 +39,7 @@ import {
 } from '../../../hooks/Recruitment/useCandidates';
 import { ConvertToInternModal } from './components/ConvertToInternModal';
 import { getCompactFileLabel } from '../../../utils';
+import { notify } from '../../../utils/notify';
 
 const { Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
@@ -60,9 +61,9 @@ export const CVDetail = () => {
         if (!id) return;
         try {
             await shortlistMutation.mutate({ id });
-            message.success(t('common.success'));
+            notify.success(t('common.success'));
         } catch {
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         }
     };
 
@@ -70,9 +71,9 @@ export const CVDetail = () => {
         if (!id) return;
         try {
             await passInterviewMutation.mutate({ id });
-            message.success(t('candidate.passed_interview_success'));
+            notify.success(t('candidate.passed_interview_success'));
         } catch {
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         }
     };
 
@@ -81,9 +82,9 @@ export const CVDetail = () => {
         try {
             await rejectMutation.mutate({ id, reason: rejectReason });
             setIsRejectModalOpen(false);
-            message.success(t('common.success'));
+            notify.success(t('common.success'));
         } catch {
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         }
     };
 

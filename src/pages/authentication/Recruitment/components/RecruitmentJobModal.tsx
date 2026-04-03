@@ -13,6 +13,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { JobPosition } from '../../../../services/Recruitment/jobPositions';
 import { useResponsive } from '../../../../hooks/useResponsive';
+import { notify } from '../../../../utils/notify';
 
 interface CampaignOption {
     value: string;
@@ -106,10 +107,10 @@ export const RecruitmentJobModal = ({
         setLoading(true);
         try {
             await onSubmit(values);
-            message.success(t('common.success'));
+            notify.success(t('common.success'));
             onSuccess();
         } catch {
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         } finally {
             setLoading(false);
         }

@@ -345,6 +345,16 @@ export const JobDetailPage = () => {
                                             />
                                         </Form.Item>
 
+                                        <Form.Item name='coverLetter' label='Thư giới thiệu'>
+                                            <Input.TextArea
+                                                placeholder='Viết vài dòng để công ty tao biết mày là ai nhé, xem đủ trình không...'
+                                                rows={4}
+                                                showCount
+                                                maxLength={1000}
+                                                style={{ resize: 'none' }}
+                                            />
+                                        </Form.Item>
+
                                         <Form.Item label='Tải lên CV (PDF/DOCX) - Không bắt buộc'>
                                             <Upload.Dragger
                                                 style={{

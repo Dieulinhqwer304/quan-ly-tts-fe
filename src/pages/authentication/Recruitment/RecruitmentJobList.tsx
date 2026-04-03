@@ -101,7 +101,6 @@ export const RecruitmentJobList = () => {
     const handleStatusChange = async (record: JobPosition) => {
         const currentStatus = normalizeJobStatus(record.status);
         const newStatus = currentStatus === 'open' ? 'closed' : 'open';
-
         try {
             await http.patch(`/job-positions/${record.id}`, { status: newStatus });
             Modal.success({
@@ -228,12 +227,7 @@ export const RecruitmentJobList = () => {
                 <div
                     style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', color: '#1677ff' }}
                     onClick={() =>
-                        navigate(RouteConfig.CVList.path, {
-                            state: {
-                                jobId: record.id,
-                                planId: record.campaignId
-                            }
-                        })
+                        navigate(`${RouteConfig.CVList.path}?jobId=${record.id}&planId=${record.campaignId}`)
                     }
                 >
                     <Avatar.Group maxCount={3} size='small'>
@@ -362,6 +356,7 @@ export const RecruitmentJobList = () => {
                             placeholder={t('recruitment.search_job_placeholder')}
                             prefix={<SearchOutlined />}
                             style={{ width: 300 }}
+                            size='large'
                             onChange={(e) => setSearchText(e.target.value)}
                         />
                         {/* <Select
@@ -379,10 +374,11 @@ export const RecruitmentJobList = () => {
                         <DepartmentSelect
                             onChange={(val) => setDepartmentFilter(val)}
                             placeholder={t('common.select_department')}
+                            style={{ width: 200, height: 40 }}
                         />
                         <Select
                             value={planFilter}
-                            style={{ width: 200 }}
+                            style={{ width: 200, height: 40 }}
                             onChange={setPlanFilter}
                             options={[
                                 { value: 'all', label: t('recruitment.all_plans') },

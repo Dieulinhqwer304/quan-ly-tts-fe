@@ -32,6 +32,7 @@ import dayjs, { Dayjs } from 'dayjs';
 import { http } from '../../../utils/http';
 import { CreateMentorRequestParams, MentorRequest } from '../../../services/Recruitment/mentorRequests';
 import { useResponsive } from '../../../hooks/useResponsive';
+import { notify } from '../../../utils/notify';
 
 const { Title, Text } = Typography;
 
@@ -141,16 +142,16 @@ export const MentorRequestList = () => {
                     ...formData,
                     status: (requests.find((r) => r.id === editingId)?.status || 'pending').toLowerCase()
                 });
-                message.success(t('mentor_request.update_success'));
+                notify.success(t('mentor_request.update_success'));
             } else {
                 await http.post('/mentor-requests', formData);
-                message.success(t('mentor_request.create_success'));
+                notify.success(t('mentor_request.create_success'));
             }
             fetchRequests();
             setIsModalOpen(false);
             form.resetFields();
         } catch {
-            message.error(t('common.error'));
+            notify.error(t('common.error'));
         } finally {
             setIsMutating(false);
         }
@@ -167,9 +168,9 @@ export const MentorRequestList = () => {
                 try {
                     await http.delete(`/mentor-requests/${id}`);
                     fetchRequests();
-                    message.success(t('mentor_request.delete_success'));
+                    notify.success(t('mentor_request.delete_success'));
                 } catch {
-                    message.error(t('common.error'));
+                    notify.error(t('common.error'));
                 }
             }
         });

@@ -178,7 +178,7 @@ export const createCandidateWithCv = async (
     if (params.location) formData.append('location', params.location);
     if (params.education) formData.append('education', params.education);
     if (params.experience) formData.append('experience', params.experience);
-    if (params.coverLetter) formData.append('coverLetter', params.coverLetter);
+    formData.append('coverLetter', params.coverLetter || '');
     formData.append('cv', params.cv);
 
     const result = await http.post<ResponseDetailSuccess<Candidate>>('/candidates/apply-with-cv', formData, {
@@ -229,10 +229,7 @@ export const deleteCandidate = async (params: DeleteCandidateParams): Promise<Re
     return result;
 };
 
-export const convertCandidateToIntern = async (
-    id: string,
-    mentorId: string
-): Promise<ResponseDetailSuccess<any>> => {
+export const convertCandidateToIntern = async (id: string, mentorId: string): Promise<ResponseDetailSuccess<any>> => {
     const result = await http.post<ResponseDetailSuccess<any>>(`/candidates/${id}/convert-to-intern`, {
         mentorId
     });

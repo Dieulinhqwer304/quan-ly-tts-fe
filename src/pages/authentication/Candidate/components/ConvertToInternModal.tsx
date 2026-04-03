@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useResponsive } from '../../../../hooks/useResponsive';
 import { convertCandidateToIntern } from '../../../../services/Recruitment/candidates';
 import { getUsers, User } from '../../../../services/System/users';
+import { notify } from '../../../../utils/notify';
 
 interface ConvertToInternModalProps {
     open: boolean;
@@ -61,7 +62,7 @@ export const ConvertToInternModal = ({
                 setMentorOptions(mapMentorOptions(usersResult.data || []));
             } catch {
                 if (isMounted) {
-                    message.error(t('common.error'));
+                    notify.error(t('common.error'));
                 }
             } finally {
                 if (isMounted) {
@@ -89,7 +90,7 @@ export const ConvertToInternModal = ({
 
             await convertCandidateToIntern(candidateId, values.mentorId);
 
-            message.success(t('onboarding.convert_success', { name: candidateName }));
+            notify.success(t('onboarding.convert_success', { name: candidateName }));
             form.resetFields();
             await onSuccess?.();
             onCancel();
@@ -97,7 +98,7 @@ export const ConvertToInternModal = ({
             const formError = (error as { errorFields?: unknown })?.errorFields;
             if (!formError) {
                 const errorMessage = (error as { message?: string })?.message;
-                message.error(errorMessage || t('common.error'));
+                notify.error(errorMessage || t('common.error'));
             }
         } finally {
             setIsSubmitting(false);

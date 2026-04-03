@@ -33,6 +33,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { http } from '../../../utils/http';
 import type { Dayjs } from 'dayjs';
+import { notify } from '../../../utils/notify';
 
 const { Title, Text } = Typography;
 const { Content } = Layout;
@@ -198,7 +199,7 @@ export const InterviewSchedule = () => {
             const res = await http.get<CandidateListResponse>('/candidates', { params });
             setCandidatesData(res);
         } catch {
-            message.error('Không thể tải danh sách ứng viên');
+            notify.error('Không thể tải danh sách ứng viên');
         } finally {
             setIsLoading(false);
         }
@@ -244,20 +245,20 @@ export const InterviewSchedule = () => {
 
     const handleSendInvites = async () => {
         if (selectedCandidates.length === 0) {
-            message.warning('Vui lòng chọn ít nhất một ứng viên.');
+            notify.warning('Vui lòng chọn ít nhất một ứng viên.');
             return;
         }
 
         const selectedCandsInfo = candidates.filter((c) => selectedCandidates.includes(c.id));
 
         if (selectedCandsInfo.length === 0) {
-            message.warning('Không tìm thấy ứng viên hợp lệ để gửi. Vui lòng chọn lại danh sách ứng viên.');
+            notify.warning('Không tìm thấy ứng viên hợp lệ để gửi. Vui lòng chọn lại danh sách ứng viên.');
             return;
         }
 
         try {
             setIsProcessing(true);
-            message.loading({ content: 'Đang xử lý...', key: 'inviting' });
+            notify.loading({ content: 'Đang xử lý...', key: 'inviting' });
 
             const interviewDate = date ? date.format('DD/MM/YYYY') : '';
             const mailPayload = {
@@ -294,7 +295,7 @@ export const InterviewSchedule = () => {
             );
 
             if (sentCandidates.length === 0) {
-                message.error({ content: 'Không có email nào gửi thành công.', key: 'inviting' });
+                notify.error({ content: 'Không có email nào gửi thành công.', key: 'inviting' });
                 return;
             }
 
@@ -307,12 +308,12 @@ export const InterviewSchedule = () => {
             );
 
             if ((mailResult?.failed || 0) > 0) {
-                message.warning({
+                notify.warning({
                     content: `Đã gửi thành công ${mailResult.success}/${mailResult.total} email.`,
                     key: 'inviting'
                 });
             } else {
-                message.success({
+                notify.success({
                     content: `Đã gửi thành công ${mailResult.success} email và cập nhật trạng thái ứng viên.`,
                     key: 'inviting'
                 });
@@ -323,7 +324,7 @@ export const InterviewSchedule = () => {
         } catch {
             fetchCandidates();
             fetchSummary();
-            message.error({ content: t('interview.send_failed'), key: 'inviting' });
+            notify.error({ content: t('interview.send_failed'), key: 'inviting' });
         } finally {
             setIsProcessing(false);
         }
