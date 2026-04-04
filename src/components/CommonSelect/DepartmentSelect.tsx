@@ -49,7 +49,7 @@ export const DepartmentSelect = ({ value, onChange, style, placeholder }: Props)
             options={options}
             loading={loading}
             style={style || { width: '100%' }}
-            placeholder={placeholder || 'Chọn'}
+            placeholder={placeholder || 'Chọn phòng ban'}
         />
     );
 };
