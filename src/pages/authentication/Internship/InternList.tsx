@@ -273,7 +273,7 @@ export const InternList = () => {
                                       key: 'eval_phase1',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Probation');
-                                          if (e) {
+                                          if (e?.overallScore != null) {
                                               return (
                                                   <div
                                                       onClick={() =>
@@ -311,7 +311,7 @@ export const InternList = () => {
                                       key: 'eval_phase2',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Mid-term');
-                                          if (e) {
+                                          if (e?.overallScore != null) {
                                               return (
                                                   <div
                                                       onClick={() =>
@@ -349,7 +349,7 @@ export const InternList = () => {
                                       key: 'eval_final',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Final');
-                                          if (e) {
+                                          if (e?.overallScore != null) {
                                               return (
                                                   <div
                                                       onClick={() =>

@@ -1,6 +1,8 @@
 import {
   DeleteOutlined,
+  DownloadOutlined,
   EditOutlined,
+  LinkOutlined,
   PlusOutlined,
   SaveOutlined,
 } from '@ant-design/icons';
@@ -23,9 +25,14 @@ import {
   message,
 } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
-import { http } from '../../../utils/http';
 import type { UploadFile } from 'antd/es/upload/interface';
+import {
+  ModuleFinalTest,
+  getModuleFinalTest,
+  upsertModuleFinalTest,
+} from '../../../services/Internship/moduleAssessments';
 import { getCompactFileLabel, getCompactLinkLabel } from '../../../utils';
+import { http } from '../../../utils/http';
 
 const { Title, Text } = Typography;
 
@@ -62,19 +69,26 @@ export const MentorLearningPath = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isSavingPath, setIsSavingPath] = useState(false);
   const [isCreatingPath, setIsCreatingPath] = useState(false);
+  const [isFinalTestLoading, setIsFinalTestLoading] = useState(false);
+  const [isFinalTestSaving, setIsFinalTestSaving] = useState(false);
 
   const [moduleModalOpen, setModuleModalOpen] = useState(false);
   const [editingModule, setEditingModule] = useState<LearningModuleItem | null>(null);
   const [contentModalOpen, setContentModalOpen] = useState(false);
   const [editingContent, setEditingContent] = useState<ModuleContentItem | null>(null);
+  const [pathModalOpen, setPathModalOpen] = useState(false);
+  const [finalTestModalOpen, setFinalTestModalOpen] = useState(false);
+
   const [documentFileList, setDocumentFileList] = useState<UploadFile[]>([]);
   const [existingDocumentUrls, setExistingDocumentUrls] = useState<string[]>([]);
-  const [pathModalOpen, setPathModalOpen] = useState(false);
+  const [finalTestFileList, setFinalTestFileList] = useState<UploadFile[]>([]);
+  const [selectedModuleFinalTest, setSelectedModuleFinalTest] = useState<ModuleFinalTest | null>(null);
 
   const [pathForm] = Form.useForm();
   const [moduleForm] = Form.useForm();
   const [contentForm] = Form.useForm();
   const [createPathForm] = Form.useForm();
+  const [finalTestForm] = Form.useForm();
 
   const selectedModule = useMemo(
     () => modules.find((module) => module.id === selectedModuleId) || null,
@@ -110,8 +124,12 @@ export const MentorLearningPath = () => {
     setIsLoading(true);
     try {
       const detail = await http.get<any>(`/learning-paths/${pathId}`);
-      setModules((detail?.modules || []).sort((a: LearningModuleItem, b: LearningModuleItem) => a.orderIndex - b.orderIndex));
-      setSelectedModuleId((detail?.modules || [])[0]?.id || '');
+      const nextModules = (detail?.modules || []).sort((a: LearningModuleItem, b: LearningModuleItem) => a.orderIndex - b.orderIndex);
+      setModules(nextModules);
+      setSelectedModuleId((currentSelectedModuleId) => {
+        const hasCurrentModule = nextModules.some((module: LearningModuleItem) => module.id === currentSelectedModuleId);
+        return hasCurrentModule ? currentSelectedModuleId : nextModules[0]?.id || '';
+      });
 
       pathForm.setFieldsValue({
         title: detail?.title,
@@ -127,6 +145,24 @@ export const MentorLearningPath = () => {
     }
   };
 
+  const loadModuleFinalTest = async (moduleId: string) => {
+    if (!moduleId) {
+      setSelectedModuleFinalTest(null);
+      return;
+    }
+
+    setIsFinalTestLoading(true);
+    try {
+      const response = await getModuleFinalTest(moduleId);
+      setSelectedModuleFinalTest(response?.data?.finalTest || null);
+    } catch {
+      setSelectedModuleFinalTest(null);
+      message.error('Không thể tải bài kiểm tra cuối học phần');
+    } finally {
+      setIsFinalTestLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadPaths();
   }, []);
@@ -135,6 +171,15 @@ export const MentorLearningPath = () => {
     if (!selectedPathId) return;
     loadPathDetail(selectedPathId);
   }, [selectedPathId]);
+
+  useEffect(() => {
+    if (!selectedModuleId) {
+      setSelectedModuleFinalTest(null);
+      return;
+    }
+
+    loadModuleFinalTest(selectedModuleId);
+  }, [selectedModuleId]);
 
   const savePathMetadata = async () => {
     if (!selectedPathId) return;
@@ -297,6 +342,27 @@ export const MentorLearningPath = () => {
     return fileUrl || fileName;
   };
 
+  const uploadFileNameToStorage = async (file: File): Promise<string> => {
+    const uploadFormData = new FormData();
+    uploadFormData.append('file', file);
+
+    const uploadResult = await http.post<{ fileName?: string; data?: { fileName?: string } }>(
+      '/storage/upload',
+      uploadFormData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      },
+    );
+    const fileName = uploadResult?.fileName || uploadResult?.data?.fileName;
+    if (!fileName) {
+      throw new Error('Upload tài liệu thất bại');
+    }
+
+    return fileName;
+  };
+
   const submitContent = async () => {
     if (!selectedModuleId) return;
 
@@ -332,6 +398,47 @@ export const MentorLearningPath = () => {
       if (!error?.errorFields) {
         message.error('Không thể lưu bài giảng');
       }
+    }
+  };
+
+  const openFinalTestModal = () => {
+    finalTestForm.setFieldsValue({
+      description: selectedModuleFinalTest?.description,
+      materialLink: selectedModuleFinalTest?.materialLink,
+    });
+    setFinalTestFileList([]);
+    setFinalTestModalOpen(true);
+  };
+
+  const submitFinalTest = async () => {
+    if (!selectedModuleId) return;
+
+    try {
+      const values = await finalTestForm.validateFields();
+      const nextFile = finalTestFileList[0]?.originFileObj;
+      const uploadedFileName = nextFile ? await uploadFileNameToStorage(nextFile as File) : selectedModuleFinalTest?.materialFile?.fileName;
+      const uploadedOriginalName = nextFile
+        ? (nextFile as File).name
+        : selectedModuleFinalTest?.materialFile?.originalName || selectedModuleFinalTest?.materialFile?.fileName;
+
+      setIsFinalTestSaving(true);
+      const response = await upsertModuleFinalTest(selectedModuleId, {
+        description: values.description,
+        materialLink: values.materialLink,
+        materialFileName: uploadedFileName,
+        materialOriginalName: uploadedOriginalName || undefined,
+      });
+
+      setSelectedModuleFinalTest(response?.data || null);
+      setFinalTestModalOpen(false);
+      setFinalTestFileList([]);
+      message.success('Đã lưu bài kiểm tra cuối học phần');
+    } catch (error: any) {
+      if (!error?.errorFields) {
+        message.error('Không thể lưu bài kiểm tra cuối học phần');
+      }
+    } finally {
+      setIsFinalTestSaving(false);
     }
   };
 
@@ -447,7 +554,7 @@ export const MentorLearningPath = () => {
               <List
                 dataSource={modules}
                 locale={{ emptyText: 'Chưa có học phần' }}
-                renderItem={(module, index) => (
+                renderItem={(module) => (
                   <List.Item
                     onClick={() => setSelectedModuleId(module.id)}
                     style={{
@@ -470,10 +577,7 @@ export const MentorLearningPath = () => {
                       </Popconfirm>,
                     ]}
                   >
-                    <List.Item.Meta
-                      title={`#${module.orderIndex} - ${module.title}`}
-                      description={module.description || 'Không có mô tả'}
-                    />
+                    <List.Item.Meta title={`#${module.orderIndex} - ${module.title}`} description={module.description || 'Không có mô tả'} />
                   </List.Item>
                 )}
               />
@@ -495,53 +599,90 @@ export const MentorLearningPath = () => {
               {!selectedModule ? (
                 <Empty description='Hãy chọn học phần để quản lý bài giảng' />
               ) : (
-                <List
-                  dataSource={selectedModule.contents || []}
-                  locale={{ emptyText: 'Chưa có bài giảng trong học phần này' }}
-                  renderItem={(content) => (
-                    <List.Item
-                      actions={[
-                        <Button type='text' icon={<EditOutlined />} onClick={() => openEditContent(content)} />,
-                        <Popconfirm
-                          title='Xóa bài giảng này?'
-                          okText='Xóa'
-                          cancelText='Hủy'
-                          onConfirm={() => removeContent(content.id)}
-                        >
-                          <Button danger type='text' icon={<DeleteOutlined />} />
-                        </Popconfirm>,
-                      ]}
-                    >
-                      <List.Item.Meta
-                        title={content.title}
-                        description={
-                          <Space direction='vertical' size={6} style={{ width: '100%' }}>
-                            <Text type='secondary' style={{ wordBreak: 'break-all' }}>
-                              Video: {content.contentUrl ? getCompactLinkLabel(content.contentUrl, 'Khong co URL') : 'Không có URL'}
-                            </Text>
-                            {content.metadata?.assessmentFileUrl ? (
-                              <Text type='secondary' style={{ wordBreak: 'break-word' }}>
-                                Đánh giá: {getCompactLinkLabel(content.metadata.assessmentFileUrl, 'Mo danh gia')}
+                <Space direction='vertical' size={16} style={{ width: '100%' }}>
+                  <List
+                    dataSource={selectedModule.contents || []}
+                    locale={{ emptyText: 'Chưa có bài giảng trong học phần này' }}
+                    renderItem={(content) => (
+                      <List.Item
+                        actions={[
+                          <Button type='text' icon={<EditOutlined />} onClick={() => openEditContent(content)} />,
+                          <Popconfirm title='Xóa bài giảng này?' okText='Xóa' cancelText='Hủy' onConfirm={() => removeContent(content.id)}>
+                            <Button danger type='text' icon={<DeleteOutlined />} />
+                          </Popconfirm>,
+                        ]}
+                      >
+                        <List.Item.Meta
+                          title={content.title}
+                          description={
+                            <Space direction='vertical' size={6} style={{ width: '100%' }}>
+                              <Text type='secondary' style={{ wordBreak: 'break-all' }}>
+                                Video: {content.contentUrl ? getCompactLinkLabel(content.contentUrl, 'Khong co URL') : 'Không có URL'}
                               </Text>
-                            ) : null}
-                            {Array.isArray(content.metadata?.documentUrls) && content.metadata.documentUrls.length > 0 ? (
-                              <Text type='secondary'>
-                                Tài liệu đính kèm:{' '}
-                                {content.metadata.documentUrls
-                                  .slice(0, 2)
-                                  .map((url) => getCompactFileLabel(url))
-                                  .join(', ')}
-                                {content.metadata.documentUrls.length > 2
-                                  ? ` +${content.metadata.documentUrls.length - 2} file`
-                                  : ''}
-                              </Text>
-                            ) : null}
-                          </Space>
-                        }
-                      />
-                    </List.Item>
-                  )}
-                />
+                              {content.metadata?.assessmentFileUrl ? (
+                                <Text type='secondary' style={{ wordBreak: 'break-word' }}>
+                                  Đánh giá: {getCompactLinkLabel(content.metadata.assessmentFileUrl, 'Mo danh gia')}
+                                </Text>
+                              ) : null}
+                              {Array.isArray(content.metadata?.documentUrls) && content.metadata.documentUrls.length > 0 ? (
+                                <Text type='secondary'>
+                                  Tài liệu đính kèm:{' '}
+                                  {content.metadata.documentUrls
+                                    .slice(0, 2)
+                                    .map((url) => getCompactFileLabel(url))
+                                    .join(', ')}
+                                  {content.metadata.documentUrls.length > 2 ? ` +${content.metadata.documentUrls.length - 2} file` : ''}
+                                </Text>
+                              ) : null}
+                            </Space>
+                          }
+                        />
+                      </List.Item>
+                    )}
+                  />
+
+                  <Card
+                    title='Bài kiểm tra cuối học phần'
+                    loading={isFinalTestLoading}
+                    extra={
+                      <Button type='primary' onClick={openFinalTestModal} disabled={!selectedModuleId}>
+                        {selectedModuleFinalTest ? 'Chỉnh sửa bài kiểm tra' : 'Tạo bài kiểm tra'}
+                      </Button>
+                    }
+                    style={{ borderRadius: 12, border: '1px solid #E2E8F0' }}
+                    bodyStyle={{ padding: 20 }}
+                  >
+                    {selectedModuleFinalTest ? (
+                      <Space direction='vertical' size={12} style={{ width: '100%' }}>
+                        <Text strong>Mô tả</Text>
+                        <Text type='secondary' style={{ whiteSpace: 'pre-wrap' }}>
+                          {selectedModuleFinalTest.description || 'Chưa có mô tả cho bài kiểm tra cuối học phần.'}
+                        </Text>
+                        {selectedModuleFinalTest.materialFile?.url ? (
+                          <Button
+                            icon={<DownloadOutlined />}
+                            onClick={() => window.open(selectedModuleFinalTest.materialFile?.url || '', '_blank', 'noopener,noreferrer')}
+                          >
+                            {getCompactFileLabel(
+                              selectedModuleFinalTest.materialFile.originalName || selectedModuleFinalTest.materialFile.fileName,
+                              'download',
+                            )}
+                          </Button>
+                        ) : null}
+                        {selectedModuleFinalTest.materialLink ? (
+                          <Button
+                            icon={<LinkOutlined />}
+                            onClick={() => window.open(selectedModuleFinalTest.materialLink || '', '_blank', 'noopener,noreferrer')}
+                          >
+                            {getCompactLinkLabel(selectedModuleFinalTest.materialLink, 'Mở link tài liệu')}
+                          </Button>
+                        ) : null}
+                      </Space>
+                    ) : (
+                      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='Học phần này chưa có bài kiểm tra cuối học phần' />
+                    )}
+                  </Card>
+                </Space>
               )}
             </Card>
           </Col>
@@ -607,17 +748,43 @@ export const MentorLearningPath = () => {
             <Input />
           </Form.Item>
           <Form.Item label='Upload tài liệu'>
-            <Upload
-              multiple
-              fileList={documentFileList}
-              beforeUpload={() => false}
-              onChange={({ fileList }) => setDocumentFileList(fileList)}
-            >
+            <Upload multiple fileList={documentFileList} beforeUpload={() => false} onChange={({ fileList }) => setDocumentFileList(fileList)}>
               <Button>Chọn tài liệu</Button>
             </Upload>
           </Form.Item>
           <Form.Item label='URL link đánh giá' name='assessmentFileUrl'>
             <Input placeholder='Ví dụ: link Google Form/Quiz/Test đánh giá' />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={selectedModuleFinalTest ? 'Chỉnh sửa bài kiểm tra cuối học phần' : 'Tạo bài kiểm tra cuối học phần'}
+        open={finalTestModalOpen}
+        onCancel={() => setFinalTestModalOpen(false)}
+        onOk={submitFinalTest}
+        confirmLoading={isFinalTestSaving}
+        destroyOnClose
+      >
+        <Form form={finalTestForm} layout='vertical'>
+          <Form.Item label='Mô tả' name='description'>
+            <Input.TextArea rows={4} placeholder='Mô tả yêu cầu thực hiện sau khi học xong học phần' />
+          </Form.Item>
+          <Form.Item label='Upload tài liệu'>
+            <Upload maxCount={1} fileList={finalTestFileList} beforeUpload={() => false} onChange={({ fileList }) => setFinalTestFileList(fileList)}>
+              <Button>Chọn tài liệu</Button>
+            </Upload>
+            {selectedModuleFinalTest?.materialFile?.originalName || selectedModuleFinalTest?.materialFile?.fileName ? (
+              <Text type='secondary' style={{ display: 'block', marginTop: 8 }}>
+                Tài liệu hiện tại:{' '}
+                {getCompactFileLabel(
+                  selectedModuleFinalTest?.materialFile?.originalName || selectedModuleFinalTest?.materialFile?.fileName || '',
+                )}
+              </Text>
+            ) : null}
+          </Form.Item>
+          <Form.Item label='Đường link tài liệu' name='materialLink'>
+            <Input placeholder='Ví dụ: Google Drive, Docs, Figma...' />
           </Form.Item>
         </Form>
       </Modal>

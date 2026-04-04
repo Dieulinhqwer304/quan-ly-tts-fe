@@ -30,18 +30,19 @@ import { OnboardingList } from './pages/authentication/Internship/OnboardingList
 import { InternList } from './pages/authentication/Internship/InternList';
 import { MentorRequestList } from './pages/authentication/Recruitment/MentorRequestList';
 import { MentorLearningPath } from './pages/authentication/Internship/MentorLearningPath';
-import { MentorEvalPhase1 } from './pages/authentication/Internship/MentorEvalPhase1';
+import { MentorEvalPhase1Redirect } from './pages/authentication/Internship/MentorEvalPhase1Redirect';
 import { MentorTaskManagement } from './pages/authentication/Internship/MentorTaskManagement';
 import { MentorEvalPhase2 } from './pages/authentication/Internship/MentorEvalPhase2';
 import { MentorEvalFinal } from './pages/authentication/Internship/MentorEvalFinal';
 import { InternDashboard } from './pages/authentication/Internship/InternDashboard';
-import { InternLearningPath } from './pages/authentication/Internship/InternLearningPath';
+import { InternEvaluationV2 } from './pages/authentication/Internship/InternEvaluationV2';
+import { InternLearningPathV2 } from './pages/authentication/Internship/InternLearningPathV2';
 import { InternTest } from './pages/authentication/Internship/InternTest';
 import { InternTaskBoard } from './pages/authentication/Internship/InternTaskBoard';
 import { DirectorApprovals } from './pages/authentication/Director/DirectorApprovals';
 import { UserManagement } from './pages/authentication/Admin/UserManagement';
 import { PermissionManagement } from './pages/authentication/Admin/PermissionManagement';
-import { MentorEvaluation } from './pages/authentication/Internship/MentorEvaluation';
+import { MentorEvaluationV2 } from './pages/authentication/Internship/MentorEvaluationV2';
 import SettingPage from './pages/authentication/SettingPage/SettingPage';
 import { setMessageInstance } from './utils/notify';
 
@@ -176,7 +177,7 @@ const dashboardRoutes: RouteObject[] = [
         path: RouteConfig.MentorEvaluation.path,
         element: (
             <ProtectRoute allowedRoles={TRAINING_MENTOR_ROLES}>
-                <MentorEvaluation />
+                <MentorEvaluationV2 />
             </ProtectRoute>
         )
     },
@@ -184,7 +185,7 @@ const dashboardRoutes: RouteObject[] = [
         path: RouteConfig.MentorEvalPhase1.path,
         element: (
             <ProtectRoute allowedRoles={TRAINING_MENTOR_ROLES}>
-                <MentorEvalPhase1 />
+                <MentorEvalPhase1Redirect />
             </ProtectRoute>
         )
     },
@@ -214,10 +215,18 @@ const dashboardRoutes: RouteObject[] = [
     },
 
     {
+        path: RouteConfig.InternEvaluation.path,
+        element: (
+            <ProtectRoute allowedRoles={['intern']}>
+                <InternEvaluationV2 />
+            </ProtectRoute>
+        )
+    },
+    {
         path: RouteConfig.InternLearningPath.path,
         element: (
             <ProtectRoute allowedRoles={['intern']}>
-                <InternLearningPath />
+                <InternLearningPathV2 />
             </ProtectRoute>
         )
     },
