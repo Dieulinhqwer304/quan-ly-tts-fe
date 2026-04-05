@@ -14,7 +14,9 @@ import {
     Tag,
     Input,
     TimePicker,
-    Tooltip
+    Tooltip,
+    Tabs,
+    Form
 } from 'antd';
 import { useEffect, useState } from 'react';
 import { http } from '../../../../../utils/http';
@@ -22,7 +24,6 @@ import dayjs, { Dayjs } from 'dayjs';
 import { notify } from '../../../../../utils/notify';
 import { DepartmentSelect } from '../../../../../components/CommonSelect/DepartmentSelect';
 import { getErrorMessage } from '../../../../../utils/getErrorMessage';
-
 const { Text } = Typography;
 
 /* ===== CONFIG CALENDAR ===== */
@@ -49,7 +50,7 @@ export const ScheduleTab = () => {
         duration: 30,
         type: 'Online',
         status: 'Scheduled',
-        location: '',
+        infoMeeting: '',
         note: ''
     });
     const [candidates, setCandidates] = useState<ICandidate[]>([]);
@@ -66,25 +67,91 @@ export const ScheduleTab = () => {
     const [currentWeek, setCurrentWeek] = useState(dayjs());
     const [contextEvent, setContextEvent] = useState<any>(null);
     const [selectedCandidateId, setSelectedCandidateId] = useState<string>();
+    const [activeTab, setActiveTab] = useState('all');
+    const [form] = Form.useForm();
 
     useEffect(() => {
-        http.get('/candidates', {
-            params: {
-                status: 'cv_dat',
-                page: 1,
-                pageSize: 200,
-                department
-            }
-        }).then((res) => {
-            const data = res.data || res.hits || [];
-            setCandidates(data);
+        const fetchData = async () => {
+            try {
+                const [candidateRes, interviewRes] = await Promise.all([
+                    http.get('/candidates', {
+                        params: {
+                            status: 'cv_dat',
+                            page: 1,
+                            pageSize: 200,
+                            department
+                        }
+                    }),
+                    http.get('/interviews')
+                ]);
+                const candidateData = candidateRes?.hits || candidateRes?.data || [];
+                const interviews = interviewRes?.hits || interviewRes?.data || [];
 
-            if (!department && data.length) {
-                const firstDept = data[0]?.job?.department;
-                if (firstDept) setDepartment(firstDept);
+                const filteredInterviews = department
+                    ? interviews.filter((i: any) => i.job?.department === department)
+                    : interviews;
+
+                let resultCandidates: any[] = [];
+                let resultSchedule: any[] = [];
+
+                if (activeTab === 'pending') {
+                    resultCandidates = candidateData;
+                    resultSchedule = [];
+                } else {
+                    let filtered = filteredInterviews;
+
+                    if (activeTab !== 'all') {
+                        filtered = filteredInterviews.filter((i: any) => i.status === activeTab);
+                    }
+
+                    const candidateIds = [...new Set(filtered.map((i: any) => i.candidateId))];
+
+                    let interviewCandidates: any[] = [];
+
+                    if (candidateIds.length) {
+                        const res = await http.get('/candidates', {
+                            params: {
+                                ids: candidateIds.join(','),
+                                page: 1,
+                                pageSize: 200
+                            }
+                        });
+
+                        interviewCandidates = res?.hits || res?.data || [];
+                    }
+
+                    if (activeTab === 'all') {
+                        const map = new Map();
+
+                        [...candidateData, ...interviewCandidates].forEach((c) => {
+                            map.set(c.id, c);
+                        });
+
+                        resultCandidates = Array.from(map.values());
+                        resultSchedule = filteredInterviews;
+                    } else {
+                        resultCandidates = interviewCandidates;
+                        resultSchedule = filtered;
+                    }
+                }
+
+                setCandidates(resultCandidates);
+                setSchedule(resultSchedule);
+            } catch (err) {
+                console.log(err);
+                notify.error(getErrorMessage(err));
             }
-        });
-    }, [department]);
+        };
+
+        fetchData();
+    }, [activeTab, department]);
+
+    useEffect(() => {
+        if (!department && candidates.length) {
+            const firstDept = candidates[0]?.job?.department;
+            if (firstDept) setDepartment(firstDept);
+        }
+    }, [candidates]);
 
     useEffect(() => {
         http.get('/interviews').then((res) => {
@@ -97,9 +164,27 @@ export const ScheduleTab = () => {
     const fromMinutes = (m: number, base: Dayjs) => base.hour(Math.floor(m / 60)).minute(m % 60);
 
     const isCandidateScheduled = (candidateId: string) => {
-        return schedule.some((ev) => ev.candidate?.id === candidateId);
+        return schedule.some(
+            (ev) =>
+                ev.candidate?.id === candidateId &&
+                ['scheduled', 'completed', 'cancelled', 'rescheduled'].includes(ev.status)
+        );
     };
 
+    const getColor = (status: string) => {
+        switch (status) {
+            case 'scheduled':
+                return '#e6f4ff';
+            case 'completed':
+                return '#f6ffed';
+            case 'cancelled':
+                return '#fff1f0';
+            case 'rescheduled':
+                return '#fffbe6';
+            default:
+                return '#e6f4ff';
+        }
+    };
     const calculateWorkingMinutes = (start: Dayjs, end: Dayjs) => {
         let total = 0;
         let current = start.startOf('day');
@@ -134,6 +219,19 @@ export const ScheduleTab = () => {
         return schedule.some((ev) => ev.candidate?.id === candidateId && ev.id !== currentEventId);
     };
 
+    const isDuplicateCandidate = (candidateId, start, end, currentId) => {
+        return schedule.some((ev) => {
+            if (ev.id === currentId) return false;
+
+            if (ev.candidate?.id !== candidateId) return false;
+
+            const s = dayjs(ev.start);
+            const e = dayjs(ev.end);
+
+            return start.isBefore(e) && end.isAfter(s);
+        });
+    };
+
     const isConflictGlobal = (start: Dayjs, end: Dayjs, department?: string) => {
         return schedule.some((ev) => {
             const s = dayjs(ev.start);
@@ -145,7 +243,7 @@ export const ScheduleTab = () => {
         });
     };
 
-    const generateSchedule = () => {
+    const generateSchedule = async () => {
         if (!selectedCandidates.length) {
             notify.warning('Chọn ứng viên');
             return;
@@ -175,8 +273,6 @@ export const ScheduleTab = () => {
             notify.error('Không đủ thời gian');
             return;
         }
-
-        let current = start.clone().hour(START_HOUR).minute(0);
 
         let hasConflict = false;
         const result: any[] = [];
@@ -249,16 +345,45 @@ export const ScheduleTab = () => {
             notify.warning('Một số khung giờ bị trùng, hệ thống đã tự động dời lịch');
         }
 
-        setSchedule((prev) => [...prev, ...result]);
+        try {
+            await Promise.all(
+                result.map((item) =>
+                    http.post('/interviews', {
+                        candidateId: item.candidate.id,
+                        jobId: item.candidate?.job?.id,
+                        interviewDate: dayjs(item.start).format('YYYY-MM-DD'),
+                        interviewTime: dayjs(item.start).format('HH:mm'),
+                        durationMinutes: duration,
+                        location: '',
+                        infoMeeting: 'Không có thông tin',
+                        start: item.start,
+                        end: item.end
+                    })
+                )
+            );
+
+            const res = await http.get('/interviews');
+            setSchedule(res?.hits || []);
+
+            setCurrentWeek(start);
+
+            notify.success('Xếp lịch thành công');
+        } catch (err) {
+            notify.error(getErrorMessage(err));
+        }
     };
 
     /* ===== WEEK ===== */
     const startOfWeek = currentWeek.startOf('week').add(1, 'day');
     const days = Array.from({ length: 7 }).map((_, i) => startOfWeek.add(i, 'day'));
 
-    const isConflict = (newStart: Dayjs, newEnd: Dayjs, currentId: string) => {
+    const isConflict = (newStart, newEnd, currentId) => {
         return schedule.some((ev) => {
             if (ev.id === currentId) return false;
+
+            if (ev.candidate?.job?.department !== selectedEvent?.candidate?.job?.department) {
+                return false;
+            }
 
             const start = dayjs(ev.start);
             const end = dayjs(ev.end);
@@ -267,37 +392,41 @@ export const ScheduleTab = () => {
         });
     };
 
-    const handleUpdate = async () => {
+    const handleUpdate = async (values: any) => {
         if (!selectedEvent) return;
 
-        const newStart = formData.date.hour(formData.time.hour()).minute(formData.time.minute());
-        const newEnd = newStart.add(formData.duration, 'minute');
+        const newStart = values.date.hour(values.time.hour()).minute(values.time.minute());
+
+        const newEnd = newStart.add(values.duration, 'minute');
 
         if (isConflict(newStart, newEnd, selectedEvent.id)) {
             notify.error('Lịch bị trùng với ứng viên khác!');
             return;
         }
 
-        const isDup = isCandidateAlreadyScheduled(selectedCandidateId!, selectedEvent.id);
+        const isDup = isDuplicateCandidate(values.candidateId, newStart, newEnd, selectedEvent.id);
 
         const doUpdate = async () => {
             try {
                 await http.patch(`/interviews/${selectedEvent.id}`, {
-                    candidateId: selectedCandidateId,
+                    candidateId: values.candidateId,
                     interviewDate: newStart.format('YYYY-MM-DD'),
                     interviewTime: newStart.format('HH:mm'),
-                    durationMinutes: formData.duration,
-                    format: formData.type === 'Online' ? 'online' : 'in_person',
-                    location: formData.location,
-                    notes: formData.note
+                    durationMinutes: values.duration,
+                    format: values.type === 'Online' ? 'online' : 'in_person',
+                    infoMeeting: values.infoMeeting,
+                    notes: values.note,
+                    start: newStart.toISOString(),
+                    end: newEnd.toISOString()
                 });
 
                 notify.success('Cập nhật thành công');
 
                 const res = await http.get('/interviews');
-                setSchedule(res.data?.hits || []);
+                setSchedule(res.hits || res.data || []);
 
                 setSelectedEvent(null);
+                form.resetFields();
             } catch (err: any) {
                 console.log(err);
                 notify.error(getErrorMessage(err));
@@ -318,35 +447,76 @@ export const ScheduleTab = () => {
     };
 
     /* ===== DRAG ===== */
-    const handleDrop = (e: any, day: Dayjs) => {
-        const id = e.dataTransfer.getData('eventId');
+    const handleDrop = async (e: any, day: Dayjs) => {
+        try {
+            const id = e.dataTransfer.getData('eventId');
 
-        const rect = e.currentTarget.getBoundingClientRect();
-        const offsetY = e.clientY - rect.top;
+            const event = schedule.find((ev) => ev.id === id);
+            if (!event) return;
 
-        const totalMinutes = Math.floor(offsetY);
-        const hour = Math.floor(totalMinutes / 60) + START_HOUR;
-        const minute = Math.round((totalMinutes % 60) / 5) * 5;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const offsetY = e.clientY - rect.top;
 
-        const newStart = day.hour(hour).minute(minute);
-        const newEnd = newStart.add(duration, 'minute');
+            const totalMinutes = Math.floor(offsetY);
+            const hour = Math.floor(totalMinutes / 60) + START_HOUR;
+            const minute = Math.round((totalMinutes % 60) / 5) * 5;
 
-        if (isConflict(newStart, newEnd, id)) {
-            notify.error('Khung giờ này đã có lịch phỏng vấn khác, vui lòng chọn giờ khác');
-            return;
+            const newStart = day.hour(hour).minute(minute);
+            const duration = dayjs(event.end).diff(dayjs(event.start), 'minute');
+            const newEnd = newStart.add(duration, 'minute');
+
+            const isConflictDrop = schedule.some((ev) => {
+                if (ev.id === id) return false;
+
+                if (ev.candidate?.job?.department !== event?.candidate?.job?.department) {
+                    return false;
+                }
+
+                const s = dayjs(ev.start);
+                const e = dayjs(ev.end);
+
+                return newStart.isBefore(e) && newEnd.isAfter(s);
+            });
+
+            if (isConflictDrop) {
+                notify.error('Khung giờ bị trùng!');
+                return;
+            }
+
+            const isDup = schedule.some((ev) => {
+                if (ev.id === id) return false;
+
+                if (ev.candidate?.id !== event.candidate?.id) return false;
+
+                const s = dayjs(ev.start);
+                const e = dayjs(ev.end);
+
+                return newStart.isBefore(e) && newEnd.isAfter(s);
+            });
+
+            if (isDup) {
+                notify.warning('Ứng viên đã có lịch trùng giờ');
+                return;
+            }
+
+            await http.patch(`/interviews/${id}`, {
+                start: newStart.toISOString(),
+                end: newEnd.toISOString(),
+                interviewDate: newStart.format('YYYY-MM-DD'),
+                interviewTime: newStart.format('HH:mm'),
+                durationMinutes: duration,
+                infoMeeting: event.infoMeeting
+            });
+
+            const res = await http.get('/interviews');
+            console.log('hehe', res);
+            setSchedule(res.hits || res.data || []);
+
+            notify.success('Cập nhật lịch thành công');
+        } catch (err) {
+            console.log(err);
+            notify.error(getErrorMessage(err));
         }
-
-        setSchedule((prev) =>
-            prev.map((ev) =>
-                ev.id === id
-                    ? {
-                          ...ev,
-                          start: newStart.toDate(),
-                          end: newEnd.toDate()
-                      }
-                    : ev
-            )
-        );
     };
 
     /* ===== CREATE ===== */
@@ -418,6 +588,11 @@ export const ScheduleTab = () => {
                             <Col span={24}>
                                 <DatePicker.RangePicker
                                     style={{ width: '100%', marginBottom: 12 }}
+                                    disabledDate={(current) => {
+                                        const today = dayjs().startOf('day');
+
+                                        return current < today || current.day() === 0 || current.day() === 6;
+                                    }}
                                     onChange={(v) => {
                                         if (!v) return;
                                         setTimeRange([v[0].startOf('day'), v[1].endOf('day')]);
@@ -426,13 +601,25 @@ export const ScheduleTab = () => {
                             </Col>
                         </Row>
                     </div>
-
+                    <Tabs
+                        activeKey={activeTab}
+                        onChange={setActiveTab}
+                        items={[
+                            { key: 'all', label: 'Tất cả' },
+                            { key: 'pending', label: 'Chờ lên lịch' },
+                            { key: 'scheduled', label: 'Đã lên lịch' },
+                            { key: 'completed', label: 'Xác nhận' },
+                            { key: 'cancelled', label: 'Hủy' },
+                            { key: 'rescheduled', label: 'Đặt lại' }
+                        ]}
+                    />
                     {/* LIST SCROLL */}
                     <div style={{ flex: 1, overflow: 'auto' }}>
                         <List
                             dataSource={candidates}
                             renderItem={(item: any) => (
                                 <List.Item
+                                    key={item.id}
                                     style={{
                                         padding: 12,
                                         display: 'flex',
@@ -580,7 +767,7 @@ export const ScheduleTab = () => {
                                                         title={
                                                             <div>
                                                                 <div>
-                                                                    <b>{event.title}</b>
+                                                                    <b>{event.candidate?.fullName || event.title}</b>
                                                                 </div>
                                                                 <div>{event.candidate?.email || 'no-email'}</div>
                                                             </div>
@@ -599,17 +786,21 @@ export const ScheduleTab = () => {
                                                             onClick={() => {
                                                                 setSelectedEvent(event);
                                                                 setSelectedCandidateId(event.candidate?.id);
-                                                                setFormData({
+
+                                                                form.setFieldsValue({
                                                                     date: dayjs(event.start),
                                                                     time: dayjs(event.start),
                                                                     duration: dayjs(event.end).diff(
                                                                         dayjs(event.start),
                                                                         'minute'
                                                                     ),
-                                                                    type: 'Online',
-                                                                    status: 'Scheduled',
-                                                                    location: '',
-                                                                    note: ''
+                                                                    type:
+                                                                        event.format === 'online'
+                                                                            ? 'Online'
+                                                                            : 'Offline',
+                                                                    status: event.status || 'Scheduled',
+                                                                    infoMeeting: event.infoMeeting || '',
+                                                                    note: event.notes || ''
                                                                 });
                                                             }}
                                                             style={{
@@ -618,7 +809,7 @@ export const ScheduleTab = () => {
                                                                 left: 6,
                                                                 right: 6,
                                                                 height: end.diff(start, 'minute'),
-                                                                background: '#e6f4ff',
+                                                                background: getColor(event.status),
                                                                 border: '1px solid #91caff',
                                                                 borderRadius: 10,
                                                                 padding: 6,
@@ -646,99 +837,96 @@ export const ScheduleTab = () => {
             {/* MODAL */}
             <Modal
                 open={!!selectedEvent}
-                onCancel={() => setSelectedEvent(null)}
-                onOk={handleUpdate}
+                onCancel={() => {
+                    setSelectedEvent(null);
+                    form.resetFields();
+                }}
+                onOk={() => form.submit()}
                 title='Cập nhật lịch phỏng vấn'
-                okText='OK'
-                cancelText='Cancel'
             >
-                <Row gutter={12}>
-                    <Col span={12}>
+                <Form form={form} layout='vertical' onFinish={handleUpdate}>
+                    <Form.Item
+                        label='Ứng viên'
+                        name='candidateId'
+                        rules={[{ required: true, message: 'Chọn ứng viên' }]}
+                        initialValue={selectedCandidateId}
+                    >
                         <Select
-                            style={{ width: '100%', marginBottom: 12 }}
-                            value={selectedCandidateId}
-                            onChange={setSelectedCandidateId}
                             options={candidates.map((c) => ({
                                 label: c.fullName || c.name,
                                 value: c.id
                             }))}
+                            onChange={setSelectedCandidateId}
                         />
-                    </Col>
-                </Row>
-                <Row gutter={12}>
-                    <Col span={12}>
-                        <DatePicker
-                            value={formData.date}
-                            style={{ width: '100%' }}
-                            onChange={(v) => setFormData({ ...formData, date: v! })}
-                        />
-                    </Col>
-                    <Col span={12}>
-                        <TimePicker
-                            value={formData.time}
-                            style={{ width: '100%' }}
-                            onChange={(v) => setFormData({ ...formData, time: v! })}
-                        />
-                    </Col>
-                </Row>
+                    </Form.Item>
 
-                <Row gutter={12} style={{ marginTop: 12 }}>
-                    <Col span={8}>
-                        <InputNumber
-                            value={formData.duration}
-                            style={{ width: '100%' }}
-                            onChange={(v) => setFormData({ ...formData, duration: v || 30 })}
-                            addonBefore='Phút'
-                        />
-                    </Col>
+                    <Row gutter={12}>
+                        <Col span={12}>
+                            <Form.Item label='Ngày' name='date' rules={[{ required: true, message: 'Chọn ngày' }]}>
+                                <DatePicker style={{ width: '100%' }} />
+                            </Form.Item>
+                        </Col>
 
-                    <Col span={8}>
-                        <Select
-                            value={formData.type}
-                            style={{ width: '100%' }}
-                            onChange={(v) => setFormData({ ...formData, type: v })}
-                            options={[
-                                { label: 'Online', value: 'Online' },
-                                { label: 'Offline', value: 'Offline' }
-                            ]}
-                        />
-                    </Col>
+                        <Col span={12}>
+                            <Form.Item label='Giờ' name='time' rules={[{ required: true, message: 'Chọn giờ' }]}>
+                                <TimePicker style={{ width: '100%' }} />
+                            </Form.Item>
+                        </Col>
+                    </Row>
 
-                    <Col span={8}>
-                        <Select
-                            value={formData.status}
-                            style={{ width: '100%' }}
-                            onChange={(v) => setFormData({ ...formData, status: v })}
-                            options={[
-                                { label: 'Scheduled', value: 'Scheduled' },
-                                { label: 'Done', value: 'Done' }
-                            ]}
-                        />
-                    </Col>
-                </Row>
+                    <Row gutter={12}>
+                        <Col span={8}>
+                            <Form.Item
+                                label='Thời lượng'
+                                name='duration'
+                                rules={[{ required: true, message: 'Nhập phút' }]}
+                            >
+                                <InputNumber style={{ width: '100%' }} addonBefore='Phút' />
+                            </Form.Item>
+                        </Col>
 
-                <Input
-                    style={{ marginTop: 12 }}
-                    placeholder='Địa điểm / Link'
-                    value={formData.location}
-                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                />
+                        <Col span={8}>
+                            <Form.Item label='Hình thức' name='type' rules={[{ required: true }]}>
+                                <Select
+                                    options={[
+                                        { label: 'Online', value: 'Online' },
+                                        { label: 'Offline', value: 'Offline' }
+                                    ]}
+                                />
+                            </Form.Item>
+                        </Col>
+                    </Row>
 
-                <Input.TextArea
-                    style={{ marginTop: 12 }}
-                    placeholder='Ghi chú'
-                    value={formData.note}
-                    onChange={(e) => setFormData({ ...formData, note: e.target.value })}
-                />
+                    <Form.Item
+                        label='Thông tin phỏng vấn'
+                        name='infoMeeting'
+                        rules={[{ required: true, message: 'Bắt buộc nhập thông tin phỏng vấn' }]}
+                    >
+                        <Input placeholder='Link meet hoặc địa điểm' />
+                    </Form.Item>
+
+                    <Form.Item label='Ghi chú' name='note'>
+                        <Input.TextArea />
+                    </Form.Item>
+                </Form>
             </Modal>
 
             <Modal
                 open={!!contextEvent}
                 onCancel={() => setContextEvent(null)}
-                onOk={() => {
-                    setSchedule((prev) => prev.filter((ev) => ev.id !== contextEvent.id));
-                    notify.success('Đã xóa lịch phỏng vấn');
-                    setContextEvent(null);
+                onOk={async () => {
+                    try {
+                        await http.delete(`/interviews/${contextEvent.id}`);
+
+                        const res = await http.get('/interviews');
+                        setSchedule(res?.hits || res?.data || []);
+
+                        notify.success('Đã xóa lịch phỏng vấn');
+                    } catch (err) {
+                        notify.error(getErrorMessage(err));
+                    } finally {
+                        setContextEvent(null);
+                    }
                 }}
                 title='Xóa lịch phỏng vấn'
                 okText='Xóa'
