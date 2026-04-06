@@ -100,7 +100,11 @@ export const ScheduleTab = () => {
                 } else {
                     let filtered = filteredInterviews;
 
-                    if (activeTab !== 'all') {
+                    if (activeTab === 'scheduled') {
+                        filtered = filteredInterviews.filter(
+                            (i: any) => i.status === activeTab || i.status === 'sent_mail'
+                        );
+                    } else if (activeTab !== 'all') {
                         filtered = filteredInterviews.filter((i: any) => i.status === activeTab);
                     }
 
@@ -167,7 +171,7 @@ export const ScheduleTab = () => {
         return schedule.some(
             (ev) =>
                 ev.candidate?.id === candidateId &&
-                ['scheduled', 'completed', 'cancelled', 'rescheduled'].includes(ev.status)
+                ['scheduled', 'sent_mail', 'completed', 'cancelled', 'rescheduled'].includes(ev.status)
         );
     };
 
@@ -175,10 +179,12 @@ export const ScheduleTab = () => {
         switch (status) {
             case 'scheduled':
                 return '#e6f4ff';
+            case 'sent_mail':
+                return '#e6f4ff';
             case 'completed':
                 return '#f6ffed';
             case 'cancelled':
-                return '#fff1f0';
+                return '#fff1f0 ';
             case 'rescheduled':
                 return '#fffbe6';
             default:

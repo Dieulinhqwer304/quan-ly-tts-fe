@@ -80,36 +80,73 @@ interface DirectMailSendResult {
 }
 
 const TABS = [
-    { key: 'all', labelKey: 'candidate.tab_all', summaryKey: 'total' },
-    { key: 'pending_review', labelKey: 'candidate.tab_new_cv', summaryKey: 'pending_review' },
-    { key: 'cv_dat', labelKey: 'candidate.tab_cv_dat', summaryKey: 'cv_dat' },
-    { key: 'interview_scheduled', labelKey: 'candidate.tab_interview', summaryKey: 'interview_scheduled' },
-    { key: 'offer', labelKey: 'candidate.tab_offer', summaryKey: 'offer' },
-    { key: 'rejected_cv', labelKey: 'candidate.tab_reject_cv', summaryKey: 'rejected_cv' },
-    { key: 'rejected_interview', labelKey: 'candidate.tab_reject_pv', summaryKey: 'rejected_interview' }
+    { key: 'all', label: 'Tất cả' },
+    { key: 'sent_mail', label: 'Đã gửi email' },
+    { key: 'invited', label: 'Mời phỏng vấn' },
+    { key: 'rejected', label: 'Trượt phỏng vấn' },
+    { key: 'offer', label: 'Mời nhận việc' }
 ];
-
+const API_BASE = 'http://localhost:10010';
 const TEMPLATES = {
     interview: {
         id: 'interview',
-        label: 'interview.template_interview',
-        subject: 'Thư mời Phỏng vấn - {Role}',
+        subject: 'Thư mời tham gia phỏng vấn - {Role}',
         body: `
-<p>Kính gửi {Candidate_Name},</p>
-<p>Cảm ơn bạn đã quan tâm đến vị trí <strong>{Role}</strong> tại <strong>SV Technologies JSC</strong>.</p>
-<p>Chúng tôi xin trân trọng mời bạn tham dự buổi phỏng vấn với thông tin chi tiết như sau:</p>
-<div style="background: #F8FAFC; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid #E2E8F0;">
-    <p style="margin-bottom: 8px;">1. Vị trí: <strong>{Role}</strong></p>
-    <p style="margin-bottom: 8px;">2. Phòng ban: <strong>{Department}</strong></p>
-    <div style="margin-top: 16px;">
-        <p>3. Thời gian phỏng vấn:</p>
-        <p style="padding-left: 20px; margin-top: 8px;">Ngày: <strong>{Interview_Date}</strong></p>
-        <p style="padding-left: 20px;">Giờ bắt đầu: <strong>{Interview_Time}</strong></p>
-    </div>
-</div>
-<p>Vui lòng xem xét và xác nhận khả năng tham dự bằng cách phản hồi lại email này.</p>
-<p>Trân trọng,<br/><strong>Nhóm Tuyển dụng</strong></p>
-        `
+          <p>Kính gửi <strong>{Candidate_Name}</strong>,</p>
+
+          <p>Cảm ơn bạn đã quan tâm đến vị trí <strong>{Role}</strong> tại <strong>SV Technologies JSC</strong>.</p>
+
+          <p>Chúng tôi trân trọng mời bạn tham gia buổi phỏng vấn với thông tin chi tiết:</p>
+
+          <table style="width:100%; border-collapse: collapse; margin-top: 16px;">
+              <tr>
+                  <td style="padding:8px; font-weight:600; width:180px;">Vị trí</td>
+                  <td style="padding:8px;">{Role}</td>
+              </tr>
+              <tr style="background:#f9fafb;">
+                  <td style="padding:8px; font-weight:600;">Phòng ban</td>
+                  <td style="padding:8px;">{Department}</td>
+              </tr>
+              <tr>
+                  <td style="padding:8px; font-weight:600;">Ngày</td>
+                  <td style="padding:8px;">{Interview_Date}</td>
+              </tr>
+              <tr style="background:#f9fafb;">
+                  <td style="padding:8px; font-weight:600;">Thời gian</td>
+                  <td style="padding:8px;">{Interview_Time}</td>
+              </tr>
+              <tr>
+                  <td style="padding:8px; font-weight:600;">Thời lượng</td>
+                  <td style="padding:8px;">{Duration} phút</td>
+              </tr>
+              <tr style="background:#f9fafb;">
+                  <td style="padding:8px; font-weight:600;">Hình thức</td>
+                  <td style="padding:8px;">{Format}</td>
+              </tr>
+              <tr>
+                  <td style="padding:8px; font-weight:600;">Địa điểm / Link</td>
+                  <td style="padding:8px;">{Location}</td>
+              </tr>
+          </table>
+
+          <p style="margin-top:16px;">
+          Vui lòng phản hồi email này để xác nhận tham gia.
+          </p>
+          <div style="margin: 24px 0; text-align: center;">
+              <a href="${API_BASE}/interviews/confirm?token={Token}" 
+                style="background:#22c55e;color:#fff;padding:12px 20px;
+                text-decoration:none;border-radius:6px;margin-right:10px;display:inline-block;">
+                Xác nhận tham gia
+              </a>
+
+              <a href="${API_BASE}/interviews/reject?token={Token}" 
+                style="background:#ef4444;color:#fff;padding:12px 20px;
+                text-decoration:none;border-radius:6px;display:inline-block;">
+                Từ chối tham gia
+              </a>
+          </div>
+        <p>Trân trọng,<br/><strong>Phòng Tuyển dụng - SV Technologies</strong></p>
+          `
     },
     rejection: {
         id: 'rejection',
@@ -142,6 +179,42 @@ const TEMPLATES = {
 </div>
 <p>Trân trọng,<br/><strong>Nhóm Tuyển dụng</strong></p>
         `
+    },
+    offer: {
+        id: 'offer',
+        subject: 'Thư mời nhận việc - {Role}',
+        body: `
+      <p>Kính gửi <strong>{Candidate_Name}</strong>,</p>
+
+      <p>Chúc mừng bạn đã vượt qua quá trình tuyển dụng tại <strong>SV Technologies JSC</strong>.</p>
+
+      <p>Chúng tôi trân trọng gửi tới bạn thư mời nhận việc với thông tin:</p>
+
+      <table style="width:100%; border-collapse: collapse; margin-top: 16px;">
+          <tr>
+              <td style="padding:8px; font-weight:600; width:180px;">Vị trí</td>
+              <td style="padding:8px;">{Role}</td>
+          </tr>
+          <tr style="background:#f0fdf4;">
+              <td style="padding:8px; font-weight:600;">Phòng ban</td>
+              <td style="padding:8px;">{Department}</td>
+          </tr>
+          <tr>
+              <td style="padding:8px; font-weight:600;">Ngày bắt đầu</td>
+              <td style="padding:8px;">{Start_Date}</td>
+          </tr>
+          <tr style="background:#f0fdf4;">
+              <td style="padding:8px; font-weight:600;">Địa điểm làm việc</td>
+              <td style="padding:8px;">{Location}</td>
+          </tr>
+      </table>
+
+      <p style="margin-top:16px;">
+      Vui lòng xác nhận lại email này để hoàn tất thủ tục.
+      </p>
+
+      <p>Trân trọng,<br/><strong>Phòng Tuyển dụng</strong></p>
+      `
     }
 };
 
@@ -165,6 +238,7 @@ export const EmailTab = () => {
     const [candidatesData, setCandidatesData] = useState<CandidateListResponse | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
+    const [interviews, setInterviews] = useState<any[]>([]);
 
     const [summary, setSummary] = useState<StatusSummary>({
         total: 0,
@@ -188,15 +262,58 @@ export const EmailTab = () => {
     const fetchCandidates = useCallback(async () => {
         setIsLoading(true);
         try {
-            const params: Record<string, string> = {};
-            if (searchText.trim()) params.q = searchText.trim();
-            if (activeTab !== 'all') {
-                params.status = activeTab;
+            const [candidateRes, interviewRes] = await Promise.all([
+                http.get<CandidateListResponse>('/candidates', {
+                    params: {
+                        q: searchText.trim(),
+                        page: 1,
+                        pageSize: 200
+                    }
+                }),
+                http.get('/interviews')
+            ]);
+
+            const allCandidates = candidateRes?.hits || candidateRes?.data || [];
+            const interviewData = interviewRes?.hits || interviewRes?.data || [];
+
+            setInterviews(interviewData);
+
+            let filtered: ICandidate[] = [];
+
+            switch (activeTab) {
+                case 'sent_mail': {
+                    const ids = interviewData
+                        .filter((i: any) => i.status === 'sent_mail')
+                        .map((i: any) => i.candidate?.id);
+
+                    filtered = allCandidates.filter((c) => ids.includes(c.id));
+                    break;
+                }
+
+                case 'invited': {
+                    const ids = interviewData
+                        .filter((i: any) => i.status === 'scheduled')
+                        .map((i: any) => i.candidate?.id);
+
+                    filtered = allCandidates.filter((c) => ids.includes(c.id));
+                    break;
+                }
+
+                case 'rejected': {
+                    filtered = allCandidates.filter((c) => c.status === 'rejected');
+                    break;
+                }
+
+                case 'offer': {
+                    filtered = allCandidates.filter((c) => c.status === 'offer');
+                    break;
+                }
+
+                default:
+                    filtered = allCandidates;
             }
-            params.page = '1';
-            params.pageSize = '200';
-            const res = await http.get<CandidateListResponse>('/candidates', { params });
-            setCandidatesData(res);
+
+            setCandidatesData({ data: filtered });
         } catch {
             notify.error('Không thể tải danh sách ứng viên');
         } finally {
@@ -211,6 +328,25 @@ export const EmailTab = () => {
     useEffect(() => {
         fetchCandidates();
     }, [fetchCandidates]);
+
+    const getCount = (key: string) => {
+        switch (key) {
+            case 'sent_mail':
+                return interviews.filter((i) => i.status === 'sent_mail').length;
+
+            case 'invited':
+                return interviews.filter((i) => i.status === 'scheduled').length;
+
+            case 'rejected':
+                return candidates.filter((c) => c.status === 'rejected').length;
+
+            case 'offer':
+                return candidates.filter((c) => c.status === 'offer').length;
+
+            default:
+                return candidates.length;
+        }
+    };
 
     const handleTemplateChange = (val: keyof typeof TEMPLATES) => {
         setSelectedTemplate(val);
@@ -254,7 +390,7 @@ export const EmailTab = () => {
         const selectedCandsInfo = candidates.filter((c) => selectedCandidates.includes(c.id));
 
         if (selectedCandsInfo.length === 0) {
-            notify.warning('Không tìm thấy ứng viên hợp lệ để gửi. Vui lòng chọn lại danh sách ứng viên.');
+            notify.warning('Không tìm thấy ứng viên hợp lệ để gửi.');
             return;
         }
 
@@ -262,83 +398,70 @@ export const EmailTab = () => {
             setIsProcessing(true);
             notify.loading({ content: 'Đang xử lý...', key: 'inviting' });
 
-            const interviewDate = date ? date.format('DD/MM/YYYY') : '';
-            const mailPayload = {
+            const recipients = selectedCandsInfo.map((candidate: ICandidate) => {
+                const interview = interviews.find((i) => i.candidate?.id === candidate.id);
+
+                if (!interview) {
+                    throw new Error(`Ứng viên ${candidate.fullName} chưa có lịch phỏng vấn`);
+                }
+
+                const candidateName = String(candidate.fullName || candidate.name || '');
+                const role = String(candidate.job?.title || candidate.appliedForTitle || 'Vị trí ứng tuyển');
+                const jobMeta = (candidate.job || {}) as Record<string, unknown>;
+                const department = String(jobMeta.department || 'N/A');
+                const formatText = interview.format === 'online' ? 'Phỏng vấn Online' : 'Phỏng vấn trực tiếp';
+
+                return {
+                    email: candidate.email,
+                    fullName: candidateName,
+
+                    htmlBody: emailHtml,
+
+                    candidateName,
+                    candidateId: candidate.id,
+                    role,
+                    department,
+                    interviewDate: interview.interviewDate,
+                    interviewTime: interview.interviewTime,
+                    interviewId: interview.id, // 🔥 QUAN TRỌNG
+                    duration: String(interview.durationMinutes || ''),
+                    format: formatText,
+                    location: interview.infoMeeting
+                };
+            });
+
+            const result = await http.post('/recruitment/mail/send-invite-transaction', {
                 subject: emailSubject,
-                recipients: selectedCandsInfo.map((candidate: ICandidate, index) => {
-                    const candidateName = String(candidate.fullName || candidate.name || '');
-                    const role = String(candidate.job?.title || candidate.appliedForTitle || 'Vị trí ứng tuyển');
-                    const jobMeta = (candidate.job || {}) as Record<string, unknown>;
-                    const department = String(jobMeta.department || 'N/A');
-                    const interviewTime = calculateInterviewTime(index);
+                recipients
+            });
 
-                    return {
-                        email: candidate.email,
-                        fullName: candidateName,
-                        htmlBody: emailHtml,
-                        candidateName,
-                        role,
-                        department,
-                        interviewDate,
-                        interviewTime,
-                        locationLink
-                    };
-                })
-            };
+            notify.success({
+                content: `Đã gửi thành công ${result.success}/${result.total} email`,
+                key: 'inviting'
+            });
 
-            const mailResult = await http.post<DirectMailSendResult>('/recruitment/mail/send', mailPayload);
-            const sentEmailSet = new Set(
-                (mailResult?.details || [])
-                    .filter((item) => item.status === 'sent')
-                    .map((item) => item.email.toLowerCase())
-            );
-            const sentCandidates = selectedCandsInfo.filter((candidate) =>
-                sentEmailSet.has(String(candidate.email || '').toLowerCase())
-            );
-
-            if (sentCandidates.length === 0) {
-                notify.error({ content: 'Không có email nào gửi thành công.', key: 'inviting' });
-                return;
-            }
-
-            await Promise.all(
-                sentCandidates.map((c: ICandidate) =>
-                    http.patch(`/candidates/${c.id}`, {
-                        status: 'interview_scheduled'
-                    })
-                )
-            );
-
-            if ((mailResult?.failed || 0) > 0) {
-                notify.warning({
-                    content: `Đã gửi thành công ${mailResult.success}/${mailResult.total} email.`,
-                    key: 'inviting'
-                });
-            } else {
-                notify.success({
-                    content: `Đã gửi thành công ${mailResult.success} email và cập nhật trạng thái ứng viên.`,
-                    key: 'inviting'
-                });
-            }
             setSelectedCandidates([]);
             fetchCandidates();
             fetchSummary();
-        } catch {
-            fetchCandidates();
-            fetchSummary();
-            notify.error({ content: t('interview.send_failed'), key: 'inviting' });
+        } catch (error: any) {
+            notify.error({
+                content: error?.message || t('interview.send_failed'),
+                key: 'inviting'
+            });
+
+            console.log(error);
         } finally {
             setIsProcessing(false);
         }
     };
 
     const tabItems = TABS.map((tab) => {
-        const count = summary[tab.summaryKey] ?? 0;
+        const count = getCount(tab.key) ?? 0;
         return {
             key: tab.key,
             label: (
                 <span>
-                    {t(tab.labelKey)}
+                    {t(tab.label)}
                     {count > 0 && (
                         <Badge
                             count={count}
@@ -355,365 +478,275 @@ export const EmailTab = () => {
         };
     });
 
-    return (
-        <Layout style={{ minHeight: '100vh', background: '#f6f7f8' }}>
-            <Content style={{ padding: '24px' }}>
-                <div style={{ marginBottom: '32px' }}>
-                    <Title level={2} style={{ margin: 0 }}>
-                        {t('interview.schedule_title')}
-                    </Title>
-                </div>
+    const getTemplateByTab = (tab: string): keyof typeof TEMPLATES => {
+        switch (tab) {
+            case 'invited':
+            case 'sent_mail':
+                return 'interview';
 
-                <Row gutter={24}>
-                    <Col xs={24} lg={9}>
-                        <Card
-                            style={{ height: '100%', borderRadius: '12px' }}
-                            bodyStyle={{ padding: 0, display: 'flex', flexDirection: 'column', height: '650px' }}
-                            title={
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <span>{t('interview.queue')}</span>
-                                    <Tag color='blue'>
-                                        {selectedCandidates.length} {t('interview.selected')}
-                                    </Tag>
-                                </div>
-                            }
-                        >
-                            <Tabs
-                                activeKey={activeTab}
-                                onChange={(value) => {
-                                    setActiveTab(value);
+            case 'rejected':
+                return 'rejection';
+
+            case 'offer':
+                return 'meeting';
+
+            default:
+                return 'interview';
+        }
+    };
+
+    useEffect(() => {
+        const templateKey = getTemplateByTab(activeTab);
+
+        setSelectedTemplate(templateKey);
+        setEmailSubject(TEMPLATES[templateKey].subject);
+        setEmailHtml(TEMPLATES[templateKey].body);
+        setIsEditing(false);
+    }, [activeTab]);
+
+    return (
+        <Row gutter={24}>
+            <Col xs={24} lg={9}>
+                <Card
+                    style={{ height: '100%', borderRadius: '12px' }}
+                    bodyStyle={{ padding: 0, display: 'flex', flexDirection: 'column', height: '650px' }}
+                    title={
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span>{t('interview.queue')}</span>
+                            <Tag color='blue'>
+                                {selectedCandidates.length} {t('interview.selected')}
+                            </Tag>
+                        </div>
+                    }
+                >
+                    <Tabs
+                        activeKey={activeTab}
+                        onChange={(value) => {
+                            setActiveTab(value);
+                            setSelectedCandidates([]);
+                        }}
+                        items={tabItems}
+                        size='small'
+                        tabBarStyle={{ padding: '0 12px', margin: 0 }}
+                    />
+
+                    <div style={{ padding: '12px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
+                        <Space direction='vertical' size={8} style={{ width: '100%' }}>
+                            <Input
+                                prefix={<SearchOutlined />}
+                                placeholder={t('candidate.search_placeholder')}
+                                onChange={(e) => {
+                                    setSearchText(e.target.value);
                                     setSelectedCandidates([]);
                                 }}
-                                items={tabItems}
-                                size='small'
-                                tabBarStyle={{ padding: '0 12px', margin: 0 }}
                             />
+                            <Checkbox
+                                checked={isAllVisibleSelected}
+                                indeterminate={isPartiallyVisibleSelected}
+                                disabled={candidates.length === 0}
+                                onChange={(e) => toggleAllVisibleCandidates(e.target.checked)}
+                            >
+                                {t('interview.select_all')}
+                            </Checkbox>
+                        </Space>
+                    </div>
 
-                            <div style={{ padding: '12px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
-                                <Space direction='vertical' size={8} style={{ width: '100%' }}>
-                                    <Input
-                                        prefix={<SearchOutlined />}
-                                        placeholder={t('candidate.search_placeholder')}
-                                        onChange={(e) => {
-                                            setSearchText(e.target.value);
-                                            setSelectedCandidates([]);
+                    <div style={{ flex: 1, overflowY: 'auto' }}>
+                        {isLoading ? (
+                            <div style={{ padding: '16px' }}>
+                                <Skeleton active />
+                            </div>
+                        ) : (
+                            <List
+                                dataSource={candidates}
+                                renderItem={(item: ICandidate) => (
+                                    <List.Item
+                                        style={{
+                                            padding: '12px 16px',
+                                            cursor: 'pointer',
+                                            background: selectedCandidates.includes(item.id)
+                                                ? '#e6f7ff'
+                                                : 'transparent',
+                                            borderBottom: '1px solid #f0f0f0'
                                         }}
-                                    />
-                                    <Checkbox
-                                        checked={isAllVisibleSelected}
-                                        indeterminate={isPartiallyVisibleSelected}
-                                        disabled={candidates.length === 0}
-                                        onChange={(e) => toggleAllVisibleCandidates(e.target.checked)}
+                                        onClick={() => toggleCandidate(item.id)}
                                     >
-                                        {t('interview.select_all')}
-                                    </Checkbox>
-                                </Space>
-                            </div>
-
-                            <div style={{ flex: 1, overflowY: 'auto' }}>
-                                {isLoading ? (
-                                    <div style={{ padding: '16px' }}>
-                                        <Skeleton active />
-                                    </div>
-                                ) : (
-                                    <List
-                                        dataSource={candidates}
-                                        renderItem={(item: ICandidate) => (
-                                            <List.Item
-                                                style={{
-                                                    padding: '12px 16px',
-                                                    cursor: 'pointer',
-                                                    background: selectedCandidates.includes(item.id)
-                                                        ? '#e6f7ff'
-                                                        : 'transparent',
-                                                    borderBottom: '1px solid #f0f0f0'
+                                        <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                            <span
+                                                style={{ marginRight: '12px' }}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
                                                 }}
-                                                onClick={() => toggleCandidate(item.id)}
                                             >
-                                                <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                                                    <span
-                                                        style={{ marginRight: '12px' }}
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                        }}
-                                                    >
-                                                        <Checkbox
-                                                            checked={selectedCandidates.includes(item.id)}
-                                                            onClick={(e) => e.stopPropagation()}
-                                                            onChange={() => toggleCandidate(item.id)}
-                                                        />
-                                                    </span>
-                                                    <Avatar
-                                                        src={item.avatarUrl || item.avatar}
-                                                        style={{ marginRight: '12px' }}
-                                                    />
-                                                    <div style={{ flex: 1 }}>
-                                                        <Text strong style={{ display: 'block' }}>
-                                                            {item.fullName || item.name}
-                                                        </Text>
-                                                        <Text type='secondary' style={{ fontSize: '12px' }}>
-                                                            {item.job?.title || item.appliedForTitle || 'No Title'}
-                                                        </Text>
-                                                    </div>
-                                                </div>
-                                            </List.Item>
-                                        )}
-                                    />
+                                                <Checkbox
+                                                    checked={selectedCandidates.includes(item.id)}
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    onChange={() => toggleCandidate(item.id)}
+                                                />
+                                            </span>
+                                            <Avatar
+                                                src={item.avatarUrl || item.avatar}
+                                                style={{ marginRight: '12px' }}
+                                            />
+                                            <div style={{ flex: 1 }}>
+                                                <Text strong style={{ display: 'block' }}>
+                                                    {item.fullName || item.name}
+                                                </Text>
+                                                <Text type='secondary' style={{ fontSize: '12px' }}>
+                                                    {item.job?.title || item.appliedForTitle || 'No Title'}
+                                                </Text>
+                                            </div>
+                                        </div>
+                                    </List.Item>
                                 )}
-                            </div>
-                        </Card>
-                    </Col>
+                            />
+                        )}
+                    </div>
+                </Card>
+            </Col>
 
-                    <Col xs={24} lg={15}>
-                        <Card
+            <Col xs={24} lg={15}>
+                <Card
+                    style={{
+                        borderRadius: '12px',
+                        minHeight: '650px',
+                        display: 'flex',
+                        flexDirection: 'column'
+                    }}
+                    bodyStyle={{ display: 'flex', flexDirection: 'column', flex: 1 }}
+                >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
+                        <div>
+                            <Title level={4} style={{ margin: 0 }}>
+                                {t('interview.configure_send')}
+                            </Title>
+                        </div>
+                    </div>
+
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', marginBottom: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', marginBottom: '16px' }}>
+                            <Title
+                                level={5}
+                                style={{
+                                    textTransform: 'uppercase',
+                                    fontSize: '12px',
+                                    color: '#1E40AF',
+                                    margin: 0
+                                }}
+                            >
+                                <MailOutlined style={{ marginRight: '8px' }} /> {t('interview.email_comm')}
+                            </Title>
+                        </div>
+
+                        <Row gutter={16} style={{ marginBottom: '16px' }}>
+                            <Col span={24}>
+                                <Text strong>{t('interview.subject')}</Text>
+                                <Input
+                                    value={emailSubject}
+                                    onChange={(e) => setEmailSubject(e.target.value)}
+                                    style={{ marginTop: '8px' }}
+                                />
+                            </Col>
+                        </Row>
+
+                        <div
                             style={{
-                                borderRadius: '12px',
-                                minHeight: '650px',
+                                background: '#fff',
+                                border: '1px solid #dbe0e6',
+                                borderRadius: '8px',
+                                padding: '24px',
+                                flex: 1,
                                 display: 'flex',
                                 flexDirection: 'column'
                             }}
-                            bodyStyle={{ display: 'flex', flexDirection: 'column', flex: 1 }}
                         >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
-                                <div>
-                                    <Title level={4} style={{ margin: 0 }}>
-                                        {t('interview.configure_send')}
-                                    </Title>
-                                </div>
-                                <Space>
-                                    <Select
-                                        value={selectedTemplate}
-                                        onChange={handleTemplateChange}
-                                        style={{ width: 180 }}
-                                        options={[
-                                            { value: 'interview', label: t('interview.template_interview') },
-                                            { value: 'rejection', label: t('interview.template_rejection') },
-                                            { value: 'meeting', label: t('interview.template_meeting') }
-                                        ]}
-                                    />
-                                </Space>
-                            </div>
-
-                            {(selectedTemplate === 'interview' || selectedTemplate === 'meeting') && (
-                                <div
-                                    style={{
-                                        marginBottom: '24px',
-                                        background: '#F8FAFC',
-                                        padding: '16px',
-                                        borderRadius: '8px',
-                                        border: '1px solid #E2E8F0'
-                                    }}
-                                >
-                                    <Title
-                                        level={5}
-                                        style={{
-                                            textTransform: 'uppercase',
-                                            fontSize: '12px',
-                                            color: '#1E40AF',
-                                            marginBottom: '16px'
-                                        }}
-                                    >
-                                        <CalendarOutlined style={{ marginRight: '8px' }} /> {t('interview.details')}
-                                    </Title>
-                                    <Row gutter={16}>
-                                        <Col span={8}>
-                                            <Text strong>{t('interview.date')}</Text>
-                                            <DatePicker
-                                                style={{ width: '100%', marginTop: '8px' }}
-                                                onChange={setDate}
-                                                value={date}
-                                                format='DD/MM/YYYY'
-                                            />
-                                        </Col>
-                                        <Col span={8}>
-                                            <Text strong>{t('interview.start_time')}</Text>
-                                            <TimePicker
-                                                style={{ width: '100%', marginTop: '8px' }}
-                                                format='HH:mm'
-                                                onChange={setStartTime}
-                                                value={startTime}
-                                            />
-                                        </Col>
-                                        <Col span={8}>
-                                            <Text strong>{t('interview.interval_minutes')}</Text>
-                                            <InputNumber
-                                                style={{ width: '100%', marginTop: '8px' }}
-                                                min={5}
-                                                max={180}
-                                                value={intervalMinutes}
-                                                onChange={(v) => setIntervalMinutes(v as number)}
-                                            />
-                                        </Col>
-                                    </Row>
-                                    <Row gutter={16} style={{ marginTop: '16px' }}>
-                                        <Col span={8}>
-                                            <Text strong>{t('interview.format')}</Text>
-                                            <div
-                                                style={{
-                                                    marginTop: '8px',
-                                                    display: 'flex',
-                                                    background: '#ecedf0',
-                                                    padding: '4px',
-                                                    borderRadius: '6px'
-                                                }}
-                                            >
-                                                <Button
-                                                    type={format === 'online' ? 'primary' : 'text'}
-                                                    style={{ flex: 1, borderRadius: '4px' }}
-                                                    size='small'
-                                                    onClick={() => setFormat('online')}
-                                                >
-                                                    {t('interview.online')}
-                                                </Button>
-                                                <Button
-                                                    type={format === 'in_person' ? 'primary' : 'text'}
-                                                    style={{ flex: 1, borderRadius: '4px' }}
-                                                    size='small'
-                                                    onClick={() => setFormat('in_person')}
-                                                >
-                                                    {t('interview.in_person')}
-                                                </Button>
-                                            </div>
-                                        </Col>
-                                        <Col span={16}>
-                                            <Text strong>{t('interview.location_link')}</Text>
-                                            <Input
-                                                prefix={<VideoCameraOutlined style={{ color: '#bfbfbf' }} />}
-                                                style={{ marginTop: '8px' }}
-                                                value={locationLink}
-                                                onChange={(e) => setLocationLink(e.target.value)}
-                                            />
-                                        </Col>
-                                    </Row>
-                                </div>
-                            )}
-
-                            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', marginBottom: '8px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', marginBottom: '16px' }}>
-                                    <Title
-                                        level={5}
-                                        style={{
-                                            textTransform: 'uppercase',
-                                            fontSize: '12px',
-                                            color: '#1E40AF',
-                                            margin: 0
-                                        }}
-                                    >
-                                        <MailOutlined style={{ marginRight: '8px' }} /> {t('interview.email_comm')}
-                                    </Title>
-                                </div>
-
-                                <Row gutter={16} style={{ marginBottom: '16px' }}>
-                                    <Col span={24}>
-                                        <Text strong>{t('interview.subject')}</Text>
-                                        <Input
-                                            value={emailSubject}
-                                            onChange={(e) => setEmailSubject(e.target.value)}
-                                            style={{ marginTop: '8px' }}
-                                        />
-                                    </Col>
-                                </Row>
-
-                                <div
-                                    style={{
-                                        background: '#fff',
-                                        border: '1px solid #dbe0e6',
-                                        borderRadius: '8px',
-                                        padding: '24px',
-                                        flex: 1,
-                                        display: 'flex',
-                                        flexDirection: 'column'
-                                    }}
-                                >
-                                    <div
-                                        style={{
-                                            borderBottom: '1px solid #E2E8F0',
-                                            paddingBottom: '12px',
-                                            marginBottom: '20px',
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center'
-                                        }}
-                                    >
-                                        <Space>
-                                            <Text
-                                                style={{
-                                                    fontSize: '11px',
-                                                    fontWeight: 700,
-                                                    color: '#8c8c8c',
-                                                    textTransform: 'uppercase'
-                                                }}
-                                            >
-                                                {t('interview.preview')}
-                                            </Text>
-                                            <Tag color='processing'>HTML Format</Tag>
-                                        </Space>
-                                        <Space>
-                                            <Button size='small' onClick={handleResetTemplate}>
-                                                Khôi phục bản gốc
-                                            </Button>
-                                            <Button
-                                                type={isEditing ? 'primary' : 'default'}
-                                                size='small'
-                                                icon={isEditing ? <SaveOutlined /> : <EditOutlined />}
-                                                onClick={() => setIsEditing(!isEditing)}
-                                            >
-                                                {isEditing ? 'Xong' : 'Sửa thủ công'}
-                                            </Button>
-                                        </Space>
-                                    </div>
-                                    <div
-                                        contentEditable={isEditing}
-                                        onBlur={(e) => setEmailHtml(e.currentTarget.innerHTML)}
-                                        dangerouslySetInnerHTML={{
-                                            __html: emailHtml
-                                        }}
-                                        style={{
-                                            flex: 1,
-                                            fontSize: '14px',
-                                            lineHeight: '1.8',
-                                            color: '#262626',
-                                            padding: isEditing ? '12px' : 0,
-                                            border: isEditing ? '1px solid #1E40AF' : 'none',
-                                            borderRadius: '8px',
-                                            overflowY: 'auto',
-                                            maxHeight: '300px',
-                                            outline: 'none',
-                                            background: isEditing ? '#fff' : 'transparent',
-                                            transition: 'all 0.3s ease'
-                                        }}
-                                    />
-                                </div>
-                            </div>
-
                             <div
                                 style={{
+                                    borderBottom: '1px solid #E2E8F0',
+                                    paddingBottom: '12px',
+                                    marginBottom: '20px',
                                     display: 'flex',
-                                    justifyContent: 'flex-end',
-                                    gap: '12px',
-                                    borderTop: '1px solid #E2E8F0',
-                                    paddingTop: '16px'
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center'
                                 }}
                             >
-                                <Button size='large' onClick={() => setSelectedCandidates([])}>
-                                    Hủy bỏ
-                                </Button>
-                                <Button
-                                    type='primary'
-                                    size='large'
-                                    icon={<SendOutlined />}
-                                    onClick={handleSendInvites}
-                                    disabled={selectedCandidates.length === 0}
-                                    loading={isProcessing}
-                                    style={{ background: '#10b981', borderColor: '#10b981' }}
-                                >
-                                    {t('interview.schedule_send')} ({selectedCandidates.length})
-                                </Button>
+                                <Space>
+                                    <Text
+                                        style={{
+                                            fontSize: '11px',
+                                            fontWeight: 700,
+                                            color: '#8c8c8c',
+                                            textTransform: 'uppercase'
+                                        }}
+                                    >
+                                        {t('interview.preview')}
+                                    </Text>
+                                    <Tag color='processing'>HTML Format</Tag>
+                                </Space>
+                                <Space>
+                                    <Button size='small' onClick={handleResetTemplate}>
+                                        Khôi phục bản gốc
+                                    </Button>
+                                    <Button
+                                        type={isEditing ? 'primary' : 'default'}
+                                        size='small'
+                                        icon={isEditing ? <SaveOutlined /> : <EditOutlined />}
+                                        onClick={() => setIsEditing(!isEditing)}
+                                    >
+                                        {isEditing ? 'Xong' : 'Sửa thủ công'}
+                                    </Button>
+                                </Space>
                             </div>
-                        </Card>
-                    </Col>
-                </Row>
-            </Content>
-        </Layout>
+                            <div
+                                contentEditable={isEditing}
+                                onBlur={(e) => setEmailHtml(e.currentTarget.innerHTML)}
+                                dangerouslySetInnerHTML={{
+                                    __html: emailHtml
+                                }}
+                                style={{
+                                    flex: 1,
+                                    fontSize: '14px',
+                                    lineHeight: '1.8',
+                                    color: '#262626',
+                                    padding: isEditing ? '12px' : 0,
+                                    border: isEditing ? '1px solid #1E40AF' : 'none',
+                                    borderRadius: '8px',
+                                    overflowY: 'auto',
+                                    maxHeight: '300px',
+                                    outline: 'none',
+                                    background: isEditing ? '#fff' : 'transparent',
+                                    transition: 'all 0.3s ease'
+                                }}
+                            />
+                        </div>
+                    </div>
+
+                    <div
+                        style={{
+                            display: 'flex',
+                            justifyContent: 'flex-end',
+                            gap: '12px',
+                            borderTop: '1px solid #E2E8F0',
+                            paddingTop: '16px'
+                        }}
+                    >
+                        <Button size='large' onClick={() => setSelectedCandidates([])}>
+                            Hủy bỏ
+                        </Button>
+                        <Button
+                            type='primary'
+                            size='large'
+                            icon={<SendOutlined />}
+                            onClick={handleSendInvites}
+                            disabled={selectedCandidates.length === 0}
+                            loading={isProcessing}
+                            style={{ background: '#10b981', borderColor: '#10b981' }}
+                        >
+                            {t('interview.schedule_send')} ({selectedCandidates.length})
+                        </Button>
+                    </div>
+                </Card>
+            </Col>
+        </Row>
     );
 };
