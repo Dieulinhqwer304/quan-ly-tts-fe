@@ -295,14 +295,11 @@ export const MentorTaskManagement = () => {
 
     const columns: ColumnsType<Task> = [
         {
-            title: t('task_mgmt.task_id'),
-            dataIndex: 'id',
-            key: 'id',
-            render: (text) => (
-                <Text type='secondary' style={{ fontSize: '12px' }}>
-                    {text}
-                </Text>
-            )
+            title: t('task_mgmt.task_title'),
+            dataIndex: 'title',
+            key: 'title',
+            ellipsis: true,
+            render: (text) => <Text strong>{text}</Text>
         },
         {
             title: t('common.status'),
@@ -330,13 +327,6 @@ export const MentorTaskManagement = () => {
                     </Tag>
                 );
             }
-        },
-        {
-            title: t('task_mgmt.task_title'),
-            dataIndex: 'title',
-            key: 'title',
-            ellipsis: true,
-            render: (text) => <Text strong>{text}</Text>
         },
         {
             title: t('task_mgmt.intern'),

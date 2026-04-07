@@ -62,9 +62,23 @@ export interface UpdateInternParams {
     endDate?: string;
 }
 
+export interface MentorUpdateInternParams {
+    id: string;
+    learningPathId?: string;
+    status?: string;
+    startDate?: string;
+    endDate?: string;
+}
+
 export const updateIntern = async (params: UpdateInternParams): Promise<ResponseDetailSuccess<Intern>> => {
     const { id, ...data } = params;
     const result = await http.patch<ResponseDetailSuccess<Intern>>(`/interns/${id}`, data);
+    return result;
+};
+
+export const updateInternByMentor = async (params: MentorUpdateInternParams): Promise<ResponseDetailSuccess<Intern>> => {
+    const { id, ...data } = params;
+    const result = await http.patch<ResponseDetailSuccess<Intern>>(`/interns/${id}/mentor-management`, data);
     return result;
 };
 

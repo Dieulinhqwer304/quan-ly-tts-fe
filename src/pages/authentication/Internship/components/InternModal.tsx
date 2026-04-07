@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { useResponsive } from '../../../../hooks/useResponsive';
-import { useCreateIntern, useUpdateIntern } from '../../../../hooks/Internship/useInterns';
+import { useCreateIntern, useMentorUpdateIntern, useUpdateIntern } from '../../../../hooks/Internship/useInterns';
 import { http } from '../../../../utils/http';
 
 interface InternFormValues {
@@ -23,6 +23,7 @@ interface InternModalProps {
   initialValues?: any;
   viewOnly?: boolean;
   hideLearningPathSelection?: boolean;
+  mentorScopedEdit?: boolean;
 }
 
 interface UserOption {
@@ -45,16 +46,19 @@ export const InternModal = ({
   initialValues,
   viewOnly,
   hideLearningPathSelection = false,
+  mentorScopedEdit = false,
 }: InternModalProps) => {
   const { t } = useTranslation();
   const { isLaptop, isMobile } = useResponsive();
   const [form] = Form.useForm<InternFormValues>();
   const updateMutation = useUpdateIntern();
+  const mentorUpdateMutation = useMentorUpdateIntern();
   const createMutation = useCreateIntern();
 
   const [users, setUsers] = useState<UserOption[]>([]);
   const [learningPaths, setLearningPaths] = useState<LearningPathOption[]>([]);
   const [isBootstrapping, setIsBootstrapping] = useState(false);
+  const isMentorScopedEditMode = Boolean(mentorScopedEdit && initialValues?.id && !viewOnly);
 
   const mentorOptions = useMemo(
     () => users.filter((u) => ['mentor', 'hr', 'director', 'admin'].includes((u.role || '').toLowerCase())),
@@ -139,26 +143,39 @@ export const InternModal = ({
   const onFinish = async (values: InternFormValues) => {
     try {
       const [startDate, endDate] = values.dates || [];
-      const payload: Record<string, unknown> = {
-        userId: values.userId,
-        mentorId: values.mentorId,
-        department: values.department,
-        track: values.track,
-        startDate: startDate?.format('YYYY-MM-DD'),
-        endDate: endDate?.format('YYYY-MM-DD'),
-      };
-      if (!hideLearningPathSelection && values.learningPathId) {
-        payload.learningPathId = values.learningPathId;
-      }
+      const startDateValue = startDate?.format('YYYY-MM-DD');
+      const endDateValue = endDate?.format('YYYY-MM-DD');
 
-      if (values.status) {
-        payload.status = values.status;
-      }
-
-      if (initialValues?.id) {
-        await updateMutation.mutate({ id: initialValues.id, ...(payload as any) });
+      if (initialValues?.id && isMentorScopedEditMode) {
+        await mentorUpdateMutation.mutate({
+          id: initialValues.id,
+          learningPathId: hideLearningPathSelection ? undefined : values.learningPathId,
+          status: values.status,
+          startDate: startDateValue,
+          endDate: endDateValue,
+        });
       } else {
-        await createMutation.mutate(payload);
+        const payload: Record<string, unknown> = {
+          userId: values.userId,
+          mentorId: values.mentorId,
+          department: values.department,
+          track: values.track,
+          startDate: startDateValue,
+          endDate: endDateValue,
+        };
+        if (!hideLearningPathSelection && values.learningPathId) {
+          payload.learningPathId = values.learningPathId;
+        }
+
+        if (values.status) {
+          payload.status = values.status;
+        }
+
+        if (initialValues?.id) {
+          await updateMutation.mutate({ id: initialValues.id, ...(payload as any) });
+        } else {
+          await createMutation.mutate(payload);
+        }
       }
 
       message.success(t('common.success'));
@@ -179,7 +196,7 @@ export const InternModal = ({
       open={open}
       onCancel={onCancel}
       onOk={() => form.submit()}
-      confirmLoading={updateMutation.isLoading || createMutation.isLoading || isBootstrapping}
+      confirmLoading={updateMutation.isLoading || mentorUpdateMutation.isLoading || createMutation.isLoading || isBootstrapping}
       width={isMobile ? 'calc(100vw - 24px)' : isLaptop ? 620 : 720}
       destroyOnClose
       footer={
@@ -199,6 +216,7 @@ export const InternModal = ({
               <Select
                 showSearch
                 optionFilterProp='label'
+                disabled={isMentorScopedEditMode}
                 placeholder='Chọn tài khoản'
                 options={internUserOptions.map((user) => ({
                   value: user.id,
@@ -212,6 +230,7 @@ export const InternModal = ({
               <Select
                 showSearch
                 optionFilterProp='label'
+                disabled={isMentorScopedEditMode}
                 placeholder={t('internship.select_mentor')}
                 options={mentorOptions.map((mentor) => ({
                   value: mentor.id,
@@ -242,7 +261,8 @@ export const InternModal = ({
           <Col xs={24} md={hideLearningPathSelection ? 24 : 12}>
             <Form.Item label={t('internship.track')} name='track' rules={[{ required: true, message: t('common.required_field') }]}>
               <Input
-                readOnly={!hideLearningPathSelection}
+                disabled={isMentorScopedEditMode}
+                readOnly={isMentorScopedEditMode || !hideLearningPathSelection}
                 placeholder={hideLearningPathSelection ? 'Nhập chuyên ngành thực tập' : 'Track tự động theo lộ trình'}
               />
             </Form.Item>
@@ -252,7 +272,7 @@ export const InternModal = ({
         <Row gutter={16}>
           <Col xs={24} md={12}>
             <Form.Item label='Phòng ban' name='department' rules={[{ required: true, message: t('common.required_field') }]}>
-              <Input placeholder='Nhập phòng ban' />
+              <Input disabled={isMentorScopedEditMode} placeholder='Nhập phòng ban' />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>

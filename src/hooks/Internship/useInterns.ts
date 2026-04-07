@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import * as internsService from '../../services/Internship/interns';
-import { GetInternsParams, UpdateInternParams } from '../../services/Internship/interns';
+import { GetInternsParams, MentorUpdateInternParams, UpdateInternParams } from '../../services/Internship/interns';
 
 export const useInterns = (params?: GetInternsParams) => {
     const [data, setData] = useState<any>(null);
@@ -88,6 +88,27 @@ export const useUpdateIntern = () => {
         setIsLoading(true);
         try {
             const result = await internsService.updateIntern(params);
+            setError(null);
+            return result;
+        } catch (err) {
+            setError(err);
+            throw err;
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return { mutate, isLoading, error };
+};
+
+export const useMentorUpdateIntern = () => {
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<any>(null);
+
+    const mutate = async (params: MentorUpdateInternParams) => {
+        setIsLoading(true);
+        try {
+            const result = await internsService.updateInternByMentor(params);
             setError(null);
             return result;
         } catch (err) {

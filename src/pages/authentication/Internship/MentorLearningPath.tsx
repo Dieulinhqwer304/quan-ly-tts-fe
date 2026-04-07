@@ -621,7 +621,7 @@ export const MentorLearningPath = () => {
                               </Text>
                               {content.metadata?.assessmentFileUrl ? (
                                 <Text type='secondary' style={{ wordBreak: 'break-word' }}>
-                                  Đánh giá: {getCompactLinkLabel(content.metadata.assessmentFileUrl, 'Mo danh gia')}
+                                  Đường link tài liệu: {getCompactLinkLabel(content.metadata.assessmentFileUrl, 'Mở tài liệu')}
                                 </Text>
                               ) : null}
                               {Array.isArray(content.metadata?.documentUrls) && content.metadata.documentUrls.length > 0 ? (
@@ -727,9 +727,6 @@ export const MentorLearningPath = () => {
           <Form.Item label='Thứ tự' name='orderIndex' rules={[{ required: true, message: 'Bắt buộc' }]}>
             <InputNumber style={{ width: '100%' }} min={1} />
           </Form.Item>
-          <Form.Item label='Điểm qua môn' name='passingScore' initialValue={80}>
-            <InputNumber style={{ width: '100%' }} min={0} max={100} />
-          </Form.Item>
         </Form>
       </Modal>
 
@@ -752,8 +749,8 @@ export const MentorLearningPath = () => {
               <Button>Chọn tài liệu</Button>
             </Upload>
           </Form.Item>
-          <Form.Item label='URL link đánh giá' name='assessmentFileUrl'>
-            <Input placeholder='Ví dụ: link Google Form/Quiz/Test đánh giá' />
+          <Form.Item label='Đường link tài liệu' name='assessmentFileUrl'>
+            <Input placeholder='Ví dụ: Google Drive, Google Docs, Notion...' />
           </Form.Item>
         </Form>
       </Modal>

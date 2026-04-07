@@ -339,12 +339,12 @@ export const InternLearningPathV2 = () => {
         selectedMaterial?.type === 'video' ? getYoutubeEmbedUrl(selectedMaterial.contentUrl) : null;
 
     const attachmentResources = useMemo<MaterialResource[]>(() => {
-        if (!selectedMaterial?.documentUrls?.length) {
+        if (!selectedMaterial) {
             return [];
         }
 
         const seenUrls = new Set<string>();
-        return selectedMaterial.documentUrls.reduce<MaterialResource[]>((result, url, index) => {
+        const resources = (selectedMaterial.documentUrls || []).reduce<MaterialResource[]>((result, url, index) => {
             if (!url || seenUrls.has(url)) {
                 return result;
             }
@@ -357,6 +357,16 @@ export const InternLearningPathV2 = () => {
             });
             return result;
         }, []);
+
+        if (selectedMaterial.assessmentFileUrl && !seenUrls.has(selectedMaterial.assessmentFileUrl)) {
+            resources.push({
+                key: 'attachment-link',
+                label: getCompactLinkLabel(selectedMaterial.assessmentFileUrl, 'Đường link tài liệu'),
+                url: selectedMaterial.assessmentFileUrl
+            });
+        }
+
+        return resources;
     }, [selectedMaterial]);
 
     const primaryResource = useMemo<MaterialResource | null>(() => {
@@ -381,18 +391,6 @@ export const InternLearningPathV2 = () => {
         }
 
         return null;
-    }, [selectedMaterial]);
-
-    const assessmentResource = useMemo<MaterialResource | null>(() => {
-        if (!selectedMaterial?.assessmentFileUrl) {
-            return null;
-        }
-
-        return {
-            key: 'assessment-link',
-            label: getCompactLinkLabel(selectedMaterial.assessmentFileUrl, 'đánh giá'),
-            url: selectedMaterial.assessmentFileUrl
-        };
     }, [selectedMaterial]);
 
     const selectedPhase1Detail = selectedMaterial?.type === 'final_test' ? selectedMaterial.phase1ModuleDetail || null : null;
@@ -903,18 +901,6 @@ export const InternLearningPathV2 = () => {
                                         </Card>
                                     ) : null}
 
-                                    {assessmentResource ? (
-                                        <Card
-                                            variant='borderless'
-                                            style={{ borderRadius: '12px', border: '1px solid #E2E8F0' }}
-                                            title='Đánh giá'
-                                        >
-                                            <Space direction='vertical' size={12}>
-                                                <Text type='secondary'>Biểu mẫu hoặc tài liệu đánh giá liên quan tới nội dung này.</Text>
-                                                <Button onClick={() => openResource(assessmentResource.url)}>{`Mở ${assessmentResource.label}`}</Button>
-                                            </Space>
-                                        </Card>
-                                    ) : null}
                                 </Space>
                             )}
                         </Card>

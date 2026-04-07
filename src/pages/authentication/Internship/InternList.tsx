@@ -104,11 +104,12 @@ export const InternList = () => {
         setIsModalOpen(true);
     };
 
-    const isMentorModule = location.pathname.startsWith('/training/mentor');
     const isRecruitmentInternPage = location.pathname.startsWith('/recruitment/interns');
-    const isMentorRole = currentRole === 'mentor';
     const canManageInterns = currentRole === 'admin' || currentRole === 'super_admin';
-    const isMentorView = isMentorModule || isMentorRole;
+    const canMentorScopedEdit =
+        location.pathname.startsWith(RouteConfig.TrainingInternList.path) && currentRole === 'mentor';
+    const canEditInterns = canManageInterns || canMentorScopedEdit;
+    const isMentorView = location.pathname.startsWith(RouteConfig.MentorInternList.path);
     const dataSource = internsData?.hits || internsData?.data || [];
     const filteredDataSource = useMemo(() => {
         const normalizedKeyword = searchText.trim().toLowerCase();
@@ -436,7 +437,7 @@ export const InternList = () => {
                                                 />
                                             </Tooltip>
                                         )}
-                                        {canManageInterns && (
+                                        {canEditInterns && (
                                             <Tooltip title={t('common.edit')}>
                                                 <Button
                                                     type='text'
@@ -472,6 +473,7 @@ export const InternList = () => {
                 initialValues={editingIntern}
                 viewOnly={isViewOnly}
                 hideLearningPathSelection={isRecruitmentInternPage}
+                mentorScopedEdit={canMentorScopedEdit}
             />
         </div>
     );
