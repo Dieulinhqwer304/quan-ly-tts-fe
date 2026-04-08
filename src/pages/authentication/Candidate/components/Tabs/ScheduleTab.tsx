@@ -291,20 +291,21 @@ export const ScheduleTab = () => {
         };
 
         for (const c of selected) {
-            let current = start.clone().hour(START_HOUR).minute(0);
+            let current = start.clone();
 
             while (current.isBefore(end)) {
-                if (current.hour() >= END_HOUR) {
-                    current = current.add(1, 'day').hour(START_HOUR).minute(0);
-                    continue;
-                }
-
                 if (current.hour() < START_HOUR) {
                     current = current.hour(START_HOUR).minute(0);
                     continue;
                 }
 
+                if (current.hour() >= END_HOUR) {
+                    current = current.add(1, 'day').hour(START_HOUR).minute(0);
+                    continue;
+                }
+
                 const currentM = toMinutes(current);
+
                 if (currentM >= LUNCH_START && currentM < LUNCH_END) {
                     current = current.hour(13).minute(30);
                     continue;
@@ -592,16 +593,48 @@ export const ScheduleTab = () => {
                         </div>
                         <Row gutter={8}>
                             <Col span={24}>
-                                <DatePicker.RangePicker
+                                <DatePicker
+                                    showTime={{ format: 'HH:mm' }}
+                                    format='DD/MM/YYYY HH:mm'
                                     style={{ width: '100%', marginBottom: 12 }}
+                                    placeholder='Chọn thời gian bắt đầu'
                                     disabledDate={(current) => {
                                         const today = dayjs().startOf('day');
 
                                         return current < today || current.day() === 0 || current.day() === 6;
                                     }}
+                                    disabledTime={(date) => {
+                                        if (!date) return {};
+
+                                        const now = dayjs();
+
+                                        if (!date.isSame(now, 'day')) return {};
+
+                                        const currentHour = now.hour();
+                                        const currentMinute = now.minute();
+
+                                        return {
+                                            disabledHours: () =>
+                                                Array.from({ length: 24 }, (_, i) => i).filter(
+                                                    (h) => h < START_HOUR || h >= END_HOUR
+                                                ),
+                                            disabledMinutes: (selectedHour) => {
+                                                if (selectedHour === currentHour) {
+                                                    return Array.from({ length: 60 }, (_, i) => i).filter(
+                                                        (m) => m < currentMinute
+                                                    );
+                                                }
+                                                return [];
+                                            }
+                                        };
+                                    }}
                                     onChange={(v) => {
                                         if (!v) return;
-                                        setTimeRange([v[0].startOf('day'), v[1].endOf('day')]);
+
+                                        const start = v;
+                                        const end = v.add(100, 'day');
+
+                                        setTimeRange([start, end]);
                                     }}
                                 />
                             </Col>
@@ -851,7 +884,7 @@ export const ScheduleTab = () => {
                 title='Cập nhật lịch phỏng vấn'
             >
                 <Form form={form} layout='vertical' onFinish={handleUpdate}>
-                    <Form.Item
+                    {/* <Form.Item
                         label='Ứng viên'
                         name='candidateId'
                         rules={[{ required: true, message: 'Chọn ứng viên' }]}
@@ -864,7 +897,7 @@ export const ScheduleTab = () => {
                             }))}
                             onChange={setSelectedCandidateId}
                         />
-                    </Form.Item>
+                    </Form.Item> */}
 
                     <Row gutter={12}>
                         <Col span={12}>
@@ -875,7 +908,7 @@ export const ScheduleTab = () => {
 
                         <Col span={12}>
                             <Form.Item label='Giờ' name='time' rules={[{ required: true, message: 'Chọn giờ' }]}>
-                                <TimePicker style={{ width: '100%' }} />
+                                <TimePicker style={{ width: '100%' }} format='HH:mm' />
                             </Form.Item>
                         </Col>
                     </Row>

@@ -28,7 +28,7 @@ import {
     Badge,
     InputNumber
 } from 'antd';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Dayjs } from 'dayjs';
 import { notify } from '../../../../../utils/notify';
@@ -259,6 +259,41 @@ export const EmailTab = () => {
         }
     };
 
+    const candidates: ICandidate[] = useMemo(() => {
+        if (!candidatesData) return [];
+
+        const all = candidatesData.data || [];
+
+        switch (activeTab) {
+            case 'sent_mail': {
+                const ids = interviews.filter((i) => i.isSent).map((i) => i.candidate?.id);
+
+                return all.filter((c) => ids.includes(c.id));
+            }
+
+            case 'invited': {
+                const ids = interviews.filter((i) => i.status === 'scheduled').map((i) => i.candidate?.id);
+
+                return all.filter((c) => ids.includes(c.id));
+            }
+
+            case 'rejected':
+                return all.filter((c) => c.status === 'rejected');
+
+            case 'offer':
+                return all.filter((c) => c.status === 'offer');
+
+            default:
+                return all;
+        }
+    }, [candidatesData, interviews, activeTab]);
+
+    const validSelectedCandidates = selectedCandidates.filter((id) => {
+        const interview = interviews.find((i) => i.candidate?.id === id);
+
+        return !(interview?.isSent || ['completed', 'cancelled'].includes(interview?.status));
+    });
+
     const fetchCandidates = useCallback(async () => {
         setIsLoading(true);
         try {
@@ -278,48 +313,13 @@ export const EmailTab = () => {
 
             setInterviews(interviewData);
 
-            let filtered: ICandidate[] = [];
-
-            switch (activeTab) {
-                case 'sent_mail': {
-                    const ids = interviewData
-                        .filter((i: any) => i.status === 'sent_mail')
-                        .map((i: any) => i.candidate?.id);
-
-                    filtered = allCandidates.filter((c) => ids.includes(c.id));
-                    break;
-                }
-
-                case 'invited': {
-                    const ids = interviewData
-                        .filter((i: any) => i.status === 'scheduled')
-                        .map((i: any) => i.candidate?.id);
-
-                    filtered = allCandidates.filter((c) => ids.includes(c.id));
-                    break;
-                }
-
-                case 'rejected': {
-                    filtered = allCandidates.filter((c) => c.status === 'rejected');
-                    break;
-                }
-
-                case 'offer': {
-                    filtered = allCandidates.filter((c) => c.status === 'offer');
-                    break;
-                }
-
-                default:
-                    filtered = allCandidates;
-            }
-
-            setCandidatesData({ data: filtered });
+            setCandidatesData({ data: allCandidates });
         } catch {
             notify.error('Không thể tải danh sách ứng viên');
         } finally {
             setIsLoading(false);
         }
-    }, [searchText, activeTab]);
+    }, [searchText]);
 
     useEffect(() => {
         fetchSummary();
@@ -330,21 +330,26 @@ export const EmailTab = () => {
     }, [fetchCandidates]);
 
     const getCount = (key: string) => {
+        const all = candidatesData?.data || [];
+
         switch (key) {
             case 'sent_mail':
-                return interviews.filter((i) => i.status === 'sent_mail').length;
+                return interviews.filter((i) => i.isSent).length;
 
             case 'invited':
                 return interviews.filter((i) => i.status === 'scheduled').length;
 
             case 'rejected':
-                return candidates.filter((c) => c.status === 'rejected').length;
+                return all.filter((c) => c.status === 'rejected').length;
 
             case 'offer':
-                return candidates.filter((c) => c.status === 'offer').length;
+                return all.filter((c) => c.status === 'offer').length;
+
+            case 'all':
+                return all.length;
 
             default:
-                return candidates.length;
+                return 0;
         }
     };
 
@@ -361,7 +366,6 @@ export const EmailTab = () => {
         setIsEditing(false);
     };
 
-    const candidates: ICandidate[] = candidatesData?.hits || candidatesData?.data || [];
     const selectedVisibleCount = candidates.filter((candidate) => selectedCandidates.includes(candidate.id)).length;
     const isAllVisibleSelected = candidates.length > 0 && selectedVisibleCount === candidates.length;
     const isPartiallyVisibleSelected = selectedVisibleCount > 0 && selectedVisibleCount < candidates.length;
@@ -423,7 +427,7 @@ export const EmailTab = () => {
                     department,
                     interviewDate: interview.interviewDate,
                     interviewTime: interview.interviewTime,
-                    interviewId: interview.id, // 🔥 QUAN TRỌNG
+                    interviewId: interview.id,
                     duration: String(interview.durationMinutes || ''),
                     format: formatText,
                     location: interview.infoMeeting
@@ -502,6 +506,7 @@ export const EmailTab = () => {
         setEmailSubject(TEMPLATES[templateKey].subject);
         setEmailHtml(TEMPLATES[templateKey].body);
         setIsEditing(false);
+        setSelectedCandidates([]);
     }, [activeTab]);
 
     return (
@@ -559,46 +564,89 @@ export const EmailTab = () => {
                         ) : (
                             <List
                                 dataSource={candidates}
-                                renderItem={(item: ICandidate) => (
-                                    <List.Item
-                                        style={{
-                                            padding: '12px 16px',
-                                            cursor: 'pointer',
-                                            background: selectedCandidates.includes(item.id)
-                                                ? '#e6f7ff'
-                                                : 'transparent',
-                                            borderBottom: '1px solid #f0f0f0'
-                                        }}
-                                        onClick={() => toggleCandidate(item.id)}
-                                    >
-                                        <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                                            <span
-                                                style={{ marginRight: '12px' }}
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                }}
-                                            >
-                                                <Checkbox
-                                                    checked={selectedCandidates.includes(item.id)}
-                                                    onClick={(e) => e.stopPropagation()}
-                                                    onChange={() => toggleCandidate(item.id)}
+                                renderItem={(item: ICandidate) => {
+                                    const interview = interviews.find((i) => i.candidate?.id === item.id);
+                                    const isDisabled =
+                                        interview?.isSent || ['completed', 'cancelled'].includes(interview?.status);
+                                    return (
+                                        <List.Item
+                                            style={{
+                                                padding: '12px 16px',
+                                                cursor: isDisabled ? 'not-allowed' : 'pointer',
+                                                opacity: isDisabled ? 0.6 : 1,
+                                                background: selectedCandidates.includes(item.id)
+                                                    ? '#e6f7ff'
+                                                    : 'transparent',
+                                                borderBottom: '1px solid #f0f0f0'
+                                            }}
+                                            onClick={() => {
+                                                if (!isDisabled) toggleCandidate(item.id);
+                                            }}
+                                        >
+                                            <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                                <span
+                                                    style={{ marginRight: '12px' }}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                    }}
+                                                >
+                                                    <Checkbox
+                                                        checked={selectedCandidates.includes(item.id)}
+                                                        disabled={isDisabled}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        onChange={() => {
+                                                            if (!isDisabled) toggleCandidate(item.id);
+                                                        }}
+                                                    />
+                                                </span>
+                                                <Avatar
+                                                    src={item.avatarUrl || item.avatar}
+                                                    style={{ marginRight: '12px' }}
                                                 />
-                                            </span>
-                                            <Avatar
-                                                src={item.avatarUrl || item.avatar}
-                                                style={{ marginRight: '12px' }}
-                                            />
-                                            <div style={{ flex: 1 }}>
-                                                <Text strong style={{ display: 'block' }}>
-                                                    {item.fullName || item.name}
-                                                </Text>
-                                                <Text type='secondary' style={{ fontSize: '12px' }}>
-                                                    {item.job?.title || item.appliedForTitle || 'No Title'}
-                                                </Text>
+
+                                                <div style={{ flex: 1 }}>
+                                                    <div
+                                                        style={{
+                                                            display: 'flex',
+                                                            flexDirection: 'row',
+                                                            alignItems: 'center',
+                                                            gap: 8,
+                                                            justifyContent: 'space-between'
+                                                        }}
+                                                    >
+                                                        <div>
+                                                            <Text strong style={{ display: 'block' }}>
+                                                                {item.fullName || item.name}
+                                                            </Text>
+                                                        </div>
+                                                        <div>
+                                                            {activeTab === 'sent_mail' && (
+                                                                <div style={{ marginTop: 4 }}>
+                                                                    {interview?.status === 'completed' && (
+                                                                        <Tag color='green'>Đã xác nhận</Tag>
+                                                                    )}
+                                                                    {interview?.status === 'cancelled' && (
+                                                                        <Tag color='red'>Đã từ chối</Tag>
+                                                                    )}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    <Text
+                                                        type='secondary'
+                                                        style={{ display: 'block', fontSize: '12px' }}
+                                                    >
+                                                        {item.email}
+                                                    </Text>
+
+                                                    <Text type='secondary' style={{ fontSize: '12px' }}>
+                                                        {item.job?.title || item.appliedForTitle || 'No Title'}
+                                                    </Text>
+                                                </div>
                                             </div>
-                                        </div>
-                                    </List.Item>
-                                )}
+                                        </List.Item>
+                                    );
+                                }}
                             />
                         )}
                     </div>
@@ -738,11 +786,11 @@ export const EmailTab = () => {
                             size='large'
                             icon={<SendOutlined />}
                             onClick={handleSendInvites}
-                            disabled={selectedCandidates.length === 0}
+                            disabled={validSelectedCandidates.length === 0}
                             loading={isProcessing}
                             style={{ background: '#10b981', borderColor: '#10b981' }}
                         >
-                            {t('interview.schedule_send')} ({selectedCandidates.length})
+                            {t('interview.schedule_send')} ({validSelectedCandidates.length})
                         </Button>
                     </div>
                 </Card>
