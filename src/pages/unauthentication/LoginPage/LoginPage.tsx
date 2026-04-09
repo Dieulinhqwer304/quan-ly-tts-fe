@@ -1,6 +1,6 @@
-import { LockOutlined, UserOutlined, GoogleOutlined } from '@ant-design/icons';
+import { InfoCircleOutlined, LockOutlined, UserOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Checkbox, Divider, Form, Input, Typography, message, theme } from 'antd';
+import { Button, Form, Input, Typography, message } from 'antd';
 import { Controller, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -8,12 +8,13 @@ import { login } from '../../../services/auth/login';
 import Cookies from 'js-cookie';
 import { useAuth } from '../../../contexts/AuthContext';
 import { RouteConfig } from '../../../constants';
+import { notify } from '../../../utils/notify';
 
-const { Title, Text, Link } = Typography;
+const { Title } = Typography;
 
 const loginSchema = z.object({
     email: z.string().min(1, 'Email là bắt buộc').email('Email không hợp lệ'),
-    password: z.string().min(1, 'Mật khẩu là bắt buộc')
+    password: z.string().min(1, 'Mật khẩu là bắt buộc').min(6, 'Mật khẩu tối thiểu 6 ký tự')
 });
 
 type LoginSchema = z.infer<typeof loginSchema>;
@@ -21,7 +22,6 @@ type LoginSchema = z.infer<typeof loginSchema>;
 export const LoginPage = () => {
     const navigate = useNavigate();
     const { setIsAuthenticated } = useAuth();
-    const { token } = theme.useToken();
 
     const {
         control,
@@ -30,137 +30,104 @@ export const LoginPage = () => {
     } = useForm<LoginSchema>({
         resolver: zodResolver(loginSchema),
         defaultValues: {
-            email: 'superadmin@system.com',
-            password: '123456'
+            email: '',
+            password: ''
         }
     });
 
-    const onFinish = async (values: { email: string; password: string }) => {
+    const onFinish = async (values: LoginSchema) => {
         try {
             const response = await login(values.email, values.password);
             if (response.accessToken) {
                 Cookies.set('accessToken', response.accessToken, { path: '/' });
                 setIsAuthenticated(true);
-                message.success('Đăng nhập thành công!');
+                notify.success('Đăng nhập thành công!');
                 navigate(RouteConfig.ModuleSelection.path);
             }
         } catch (error: any) {
-            message.error(error.response?.data?.message || 'Đăng nhập thất bại!');
+            notify.error(error.response?.data?.message || 'Đăng nhập thất bại!');
         }
     };
 
+    const inputStyle = {
+        height: '70px',
+        borderRadius: '16px',
+        background: '#f9fafb',
+        border: '1px solid #e5e7eb',
+        fontSize: '20px'
+    };
+
+    const buttonStyle = {
+        height: '70px',
+        borderRadius: '18px',
+        background: 'linear-gradient(135deg, #2f3f75, #4c6ef5)',
+        color: '#fff',
+        fontWeight: 700,
+        fontSize: '20px',
+        marginTop: '30px',
+        boxShadow: '0 15px 30px rgba(76,110,245,0.4)',
+        border: 'none'
+    };
     return (
-        <div style={{ display: 'flex', minHeight: '100vh', background: '#fff' }}>
+        <div
+            style={{
+                minHeight: '100vh',
+                backgroundImage: `url('public/assets/background.png')`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                display: 'flex'
+            }}
+        >
+            {/* LEFT */}
+            <div style={{ width: '55%' }}></div>
+
+            {/* RIGHT */}
             <div
                 style={{
-                    flex: '1',
-                    display: 'none',
-                    background: 'linear-gradient(135deg, #1E40AF 0%, #0D9488 100%)',
-                    position: 'relative',
-                    overflow: 'hidden'
+                    width: '40%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
                 }}
-                className='hidden md:flex flex-col justify-between p-12 text-white'
             >
-                <div style={{ zIndex: 10 }}>
-                    <div
-                        style={{
-                            fontSize: '24px',
-                            fontWeight: 'bold',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '10px'
-                        }}
-                    >
-                        <div
-                            style={{
-                                width: '32px',
-                                height: '32px',
-                                background: 'rgba(255,255,255,0.2)',
-                                borderRadius: '8px',
-                                backdropFilter: 'blur(10px)'
-                            }}
-                        ></div>
-                        Quản trị hệ thống
-                    </div>
-                </div>
-
-                <div style={{ zIndex: 10, maxWidth: '480px' }}>
-                    <h1 style={{ fontSize: '48px', fontWeight: 'bold', marginBottom: '24px', lineHeight: '1.2' }}>
-                        Quản lý doanh nghiệp của bạn dễ dàng hơn.
-                    </h1>
-                    <p style={{ fontSize: '18px', opacity: 0.9 }}>
-                        Bắt đầu quản lý người dùng, theo dõi số liệu và phát triển doanh nghiệp với giải pháp dashboard
-                        toàn diện của chúng tôi.
-                    </p>
-                </div>
-
-                <div style={{ zIndex: 10, fontSize: '14px', opacity: 0.7 }}>© 2024 TTS System. Bảo lưu mọi quyền.</div>
-
                 <div
                     style={{
-                        position: 'absolute',
-                        top: '-10%',
-                        right: '-10%',
-                        width: '500px',
-                        height: '500px',
-                        borderRadius: '50%',
-                        background: 'rgba(255,255,255,0.1)'
+                        width: '100%',
+                        maxWidth: '55vw',
+                        background: 'rgba(255,255,255,0.95)',
+                        borderRadius: '36px',
+                        padding: '90px 70px',
+                        boxShadow: '0 40px 100px rgba(0,0,0,0.25)',
+                        backdropFilter: 'blur(14px)'
                     }}
-                ></div>
-                <div
-                    style={{
-                        position: 'absolute',
-                        bottom: '-10%',
-                        left: '-10%',
-                        width: '300px',
-                        height: '300px',
-                        borderRadius: '50%',
-                        background: 'rgba(255,255,255,0.1)'
-                    }}
-                ></div>
-            </div>
-
-            <div
-                style={{ flex: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px' }}
-            >
-                <div style={{ width: '100%', maxWidth: '420px' }}>
-                    <div style={{ marginBottom: '40px' }}>
-                        <Title level={2} style={{ marginBottom: '8px' }}>
-                            Chào mừng quay lại!
-                        </Title>
-                        <Text type='secondary' style={{ fontSize: '16px' }}>
-                            Vui lòng nhập thông tin đăng nhập của bạn.
-                        </Text>
-                    </div>
-
-                    <div
+                >
+                    <Title
+                        level={2}
                         style={{
-                            marginBottom: '24px',
-                            padding: '16px',
-                            background: token.colorPrimaryBg,
-                            borderRadius: '8px',
-                            border: `1px solid ${token.colorPrimaryBorder}`
+                            marginBottom: '55px',
+                            fontWeight: 800,
+                            color: '#1e293b',
+                            fontSize: '42px'
                         }}
                     >
-                        <Text style={{ fontSize: '14px', color: token.colorPrimaryText }}>
-                            Tài khoản demo: <strong>superadmin@system.com</strong> / <strong>123456</strong>
-                        </Text>
-                    </div>
+                        Chào mừng quay lại
+                    </Title>
 
-                    <Form layout='vertical' onFinish={handleSubmit(onFinish)} size='large'>
+                    <Form layout='vertical' onFinish={handleSubmit(onFinish)}>
                         <Controller
                             name='email'
                             control={control}
                             render={({ field }) => (
                                 <Form.Item
-                                    label={<span style={{ fontWeight: 500 }}>Địa chỉ Email</span>}
+                                    label={<span style={{ fontWeight: 600, fontSize: '18px' }}>Địa chỉ email:</span>}
                                     help={errors.email?.message}
                                     validateStatus={errors.email ? 'error' : ''}
                                 >
                                     <Input
                                         {...field}
                                         placeholder='Nhập email của bạn'
-                                        prefix={<UserOutlined style={{ color: '#bfbfbf' }} />}
+                                        prefix={<UserOutlined />}
+                                        style={inputStyle}
                                     />
                                 </Form.Item>
                             )}
@@ -171,45 +138,97 @@ export const LoginPage = () => {
                             control={control}
                             render={({ field }) => (
                                 <Form.Item
-                                    label={<span style={{ fontWeight: 500 }}>Mật khẩu</span>}
+                                    label={<span style={{ fontWeight: 600, fontSize: '18px' }}>Mật khẩu:</span>}
                                     help={errors.password?.message}
                                     validateStatus={errors.password ? 'error' : ''}
                                 >
                                     <Input.Password
                                         {...field}
                                         placeholder='Nhập mật khẩu của bạn'
-                                        prefix={<LockOutlined style={{ color: '#bfbfbf' }} />}
+                                        prefix={<LockOutlined />}
+                                        style={inputStyle}
                                     />
                                 </Form.Item>
                             )}
                         />
 
-                        {/* <div
+                        <div
                             style={{
                                 display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                marginBottom: '24px'
+                                justifyContent: 'flex-end',
+                                marginTop: '-10px',
+                                marginBottom: '10px'
                             }}
-                        > */}
-                        {/* <Checkbox>Remember me</Checkbox> */}
-                        {/* <Link href='#' style={{ fontWeight: 500 }}>
-                                Forgot password?
-                            </Link> */}
-                        {/* </div> */}
-
-                        <Button
-                            type='primary'
-                            htmlType='submit'
-                            loading={isSubmitting}
-                            block
-                            style={{ fontWeight: 600 }}
                         >
+                            <span
+                                style={{
+                                    fontSize: '15px',
+                                    color: '#4c6ef5',
+                                    cursor: 'pointer',
+                                    fontWeight: 500
+                                }}
+                                onClick={() => navigate(RouteConfig.ForgotPassword?.path || '/forgot-password')}
+                            >
+                                Quên mật khẩu?
+                            </span>
+                        </div>
+                        {/* RULE */}
+                        <div
+                            style={{
+                                background: '#eef2ff',
+                                border: '1px solid #c7d2fe',
+                                borderRadius: '14px',
+                                padding: '18px 22px',
+                                marginTop: '20px',
+                                fontSize: '17px',
+                                color: '#3730a3',
+                                fontWeight: 600,
+                                display: 'flex',
+                                alignItems: 'center'
+                            }}
+                        >
+                            <LockOutlined style={{ fontSize: '20px', marginRight: '10px' }} />
+                            Mật khẩu phải có tối thiểu 6 ký tự
+                        </div>
+
+                        <Button htmlType='submit' loading={isSubmitting} block style={buttonStyle}>
                             Đăng nhập
                         </Button>
+                        <div
+                            style={{
+                                textAlign: 'center',
+                                marginTop: '25px',
+                                fontSize: '16px'
+                            }}
+                        >
+                            Chưa có tài khoản?{' '}
+                            <span
+                                style={{
+                                    color: '#4c6ef5',
+                                    fontWeight: 600,
+                                    cursor: 'pointer'
+                                }}
+                                onClick={() => navigate(RouteConfig.Register?.path || '/register')}
+                            >
+                                Đăng ký
+                            </span>
+                        </div>
                     </Form>
                 </div>
             </div>
+
+            <style>{`
+                .ant-input:focus,
+                .ant-input-password:focus {
+                    border-color: #4c6ef5 !important;
+                    box-shadow: 0 0 0 3px rgba(76,110,245,0.2);
+                }
+
+                .ant-btn:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 16px 30px rgba(76,110,245,0.4);
+                }
+            `}</style>
         </div>
     );
 };

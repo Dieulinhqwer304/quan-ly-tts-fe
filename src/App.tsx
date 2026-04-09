@@ -274,9 +274,9 @@ const dashboardRoutes: RouteObject[] = [
 ];
 
 const AppContent: FC = () => {
-    const { message } = AntApp.useApp();
+    const app = AntApp.useApp();
 
-    setMessageInstance(message);
+    setMessageInstance(app);
     return (
         <NotificationProvider>
             <AuthProvider>
