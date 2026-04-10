@@ -138,11 +138,22 @@ export const RecruitmentJobModal = ({
             confirmLoading={loading}
             width={isMobile ? 'calc(100vw - 24px)' : isLaptop ? 620 : 700}
             destroyOnClose
-            footer={viewOnly ? [
-                <Button key="close" onClick={onCancel}>
-                    {t('common.close')}
-                </Button>
-            ] : undefined}
+            footer={
+                viewOnly
+                    ? [
+                          <Button key="close" onClick={onCancel}>
+                              {t('common.close')}
+                          </Button>
+                      ]
+                    : [
+                          <Button key="cancel" onClick={onCancel}>
+                              {t('common.cancel')}
+                          </Button>,
+                          <Button key="save" type="primary" loading={loading} onClick={() => form.submit()}>
+                              {t('common.save')}
+                          </Button>
+                      ]
+            }
         >
             <Form
                 form={form}
