@@ -206,7 +206,19 @@ export const InternModal = ({
                 {t('common.close')}
               </Button>,
             ]
-          : undefined
+          : [
+              <Button key='cancel' onClick={onCancel}>
+                {t('common.cancel')}
+              </Button>,
+              <Button
+                key='save'
+                type='primary'
+                loading={updateMutation.isLoading || mentorUpdateMutation.isLoading || createMutation.isLoading || isBootstrapping}
+                onClick={() => form.submit()}
+              >
+                {t('common.save')}
+              </Button>,
+            ]
       }
     >
       <Form form={form} layout='vertical' onFinish={onFinish} disabled={viewOnly || isBootstrapping}>

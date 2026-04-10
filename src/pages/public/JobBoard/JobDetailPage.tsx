@@ -399,12 +399,6 @@ export const JobDetailPage = () => {
                                             Gửi hồ sơ ngay
                                         </Button>
 
-                                        <div style={{ textAlign: 'center', marginTop: '16px', fontSize: '12px' }}>
-                                            <Text type='secondary'>
-                                                Bằng cách nộp đơn, bạn đồng ý với{' '}
-                                                <a href='#'>Điều khoản của chúng tôi</a>.
-                                            </Text>
-                                        </div>
                                     </Form>
                                 </Card>
                             </div>

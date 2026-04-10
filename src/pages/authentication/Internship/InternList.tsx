@@ -8,7 +8,7 @@ import {
     CalendarOutlined,
     StarOutlined
 } from '@ant-design/icons';
-import { Avatar, Button, Card, Input, Select, Space, Table, Tag, Typography, message, Tooltip } from 'antd';
+import { Avatar, Button, Card, Empty, Input, Select, Space, Table, Tag, Typography, message, Tooltip } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -187,6 +187,7 @@ export const InternList = () => {
 
                 <Table
                     scroll={{ x: 'max-content' }}
+                    locale={{ emptyText: <Empty description='Không có dữ liệu' /> }}
                     columns={
                         [
                             {
