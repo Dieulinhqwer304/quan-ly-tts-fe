@@ -5,6 +5,7 @@ import {
     Card,
     Col,
     Dropdown,
+    Empty,
     Input,
     MenuProps,
     message,
@@ -383,6 +384,7 @@ export const RecruitmentPlanList = () => {
                             columns={columns as any}
                             dataSource={filteredPlans}
                             scroll={{ x: 'max-content' }}
+                            locale={{ emptyText: <Empty description='Không có dữ liệu' /> }}
                             pagination={{
                                 total: filteredPlans.length,
                                 pageSize: 15

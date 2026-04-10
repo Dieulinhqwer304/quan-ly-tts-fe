@@ -6,7 +6,7 @@ import {
     EyeOutlined,
     MoreOutlined
 } from '@ant-design/icons';
-import { Button, Card, Input, Select, Space, Table, Tag, Typography, message, Dropdown, MenuProps, Avatar } from 'antd';
+import { Button, Card, Empty, Input, Select, Space, Table, Tag, Typography, message, Dropdown, MenuProps, Avatar } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -401,6 +401,7 @@ export const RecruitmentJobList = () => {
                     dataSource={dataSource}
                     scroll={{ x: 'max-content' }}
                     loading={isLoading}
+                    locale={{ emptyText: <Empty description='Không có dữ liệu' /> }}
                     pagination={{
                         total: jobPositionsData?.pagination?.totalRows || 0,
                         pageSize: 10
