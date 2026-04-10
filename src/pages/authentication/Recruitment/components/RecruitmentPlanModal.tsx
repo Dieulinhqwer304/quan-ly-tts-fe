@@ -72,6 +72,7 @@ export const RecruitmentPlanModal = ({
             return [
                 { value: 'draft', label: t('recruitment.draft') },
                 { value: 'pending_approval', label: t('recruitment.pending_approval') },
+                { value: 'request_edit', label: t('recruitment.request_edit') },
                 { value: 'closed', label: t('recruitment.closed') }
             ];
         }
@@ -367,7 +368,7 @@ export const RecruitmentPlanModal = ({
                                     name='period'
                                     rules={[{ required: true, message: t('common.required_field') }]}
                                 >
-                                    <RangePicker style={{ width: '100%' }} />
+                                    <RangePicker style={{ width: '100%' }} placeholder={['Ngày bắt đầu', 'Ngày kết thúc']} />
                                 </Form.Item>
                             </Col>
                         </Row>

@@ -209,7 +209,7 @@ export const RecruitmentPlanCreate = () => {
                                 name='period'
                                 rules={[{ required: true, message: t('common.required_field') }]}
                             >
-                                <RangePicker style={{ width: '100%' }} />
+                                <RangePicker style={{ width: '100%' }} placeholder={['Ngày bắt đầu', 'Ngày kết thúc']} />
                             </Form.Item>
 
                             <Form.Item label={t('common.status')} name='status'>

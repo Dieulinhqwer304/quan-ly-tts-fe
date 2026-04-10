@@ -431,12 +431,12 @@ export const DirectorApprovals = () => {
                                 <Col span={24}>
                                     <Card bordered={false} style={{ border: '1px solid #E2E8F0' }}>
                                         <Title level={5} style={{ marginTop: 0 }}>
-                                            <InfoCircleOutlined style={{ color: '#1E40AF' }} /> Giải trình
+                                            <InfoCircleOutlined style={{ color: '#1E40AF' }} /> Mô tả
                                         </Title>
 
                                         <Paragraph style={{ marginBottom: 8 }}>
                                             {(selectedRequest.details?.justification as string) ||
-                                                'Chưa có nội dung giải trình.'}
+                                                'Chưa có nội dung mô tả.'}
                                         </Paragraph>
 
                                         <Text type='secondary'>
