@@ -2,6 +2,7 @@ import { FC } from 'react';
 import { BrowserRouter, Route, RouteObject, Routes } from 'react-router-dom';
 import { App as AntApp } from 'antd';
 import { ConfigProvider } from 'antd';
+import viVN from 'antd/locale/vi_VN';
 import { themeConfig } from './theme/themeConfig';
 import { RouteConfig } from './constants/RouteConfig';
 import { AuthProvider } from './contexts/AuthContext';
@@ -322,7 +323,7 @@ const AppContent: FC = () => {
 
 export const App = () => {
     return (
-        <ConfigProvider theme={themeConfig}>
+        <ConfigProvider theme={themeConfig} locale={viVN}>
             <AntApp>
                 <AppContent />
             </AntApp>
