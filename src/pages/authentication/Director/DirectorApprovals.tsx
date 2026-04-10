@@ -524,11 +524,6 @@ export const DirectorApprovals = () => {
                                             gap: 10
                                         }}
                                     >
-                                        <Text type='secondary'>
-                                            <InfoCircleOutlined /> Thao tác này sẽ cập nhật trực tiếp trạng thái đề
-                                            xuất.
-                                        </Text>
-
                                         <Space wrap>
                                             <Button
                                                 danger

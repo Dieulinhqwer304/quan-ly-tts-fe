@@ -902,13 +902,13 @@ export const ScheduleTab = () => {
                     <Row gutter={12}>
                         <Col span={12}>
                             <Form.Item label='Ngày' name='date' rules={[{ required: true, message: 'Chọn ngày' }]}>
-                                <DatePicker style={{ width: '100%' }} />
+                                <DatePicker style={{ width: '100%' }} placeholder='Chọn ngày' />
                             </Form.Item>
                         </Col>
 
                         <Col span={12}>
                             <Form.Item label='Giờ' name='time' rules={[{ required: true, message: 'Chọn giờ' }]}>
-                                <TimePicker style={{ width: '100%' }} format='HH:mm' />
+                                <TimePicker style={{ width: '100%' }} format='HH:mm' placeholder='Chọn giờ' />
                             </Form.Item>
                         </Col>
                     </Row>
