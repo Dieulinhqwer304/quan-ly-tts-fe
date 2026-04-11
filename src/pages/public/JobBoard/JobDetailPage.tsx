@@ -10,19 +10,21 @@ import {
     MailOutlined,
     PhoneOutlined
 } from '@ant-design/icons';
-import { Button, Card, Col, Form, Input, Layout, Row, Tag, Typography, Upload, Modal, Skeleton } from 'antd';
+import { Button, Card, Col, Form, Input, Layout, Row, Tag, Typography, Upload, Modal, Skeleton, App } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useJobPosition } from '../../../hooks/Recruitment/useJobPositions';
 import { useCreateCandidateWithCv } from '../../../hooks/Recruitment/useCandidates';
 import { RouteConfig } from '../../../constants';
 import type { UploadFile } from 'antd/es/upload/interface';
+import { notify } from '../../../utils/notify';
 
 const { Header, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
 
 export const JobDetailPage = () => {
+    const { modal } = App.useApp();
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     useTranslation();
@@ -34,7 +36,14 @@ export const JobDetailPage = () => {
     const job = jobRes?.data;
 
     const onFinish = async (values: { fullName: string; email: string; phone: string; coverLetter: string }) => {
-        if (!id) return;
+        if (!id) {
+            notify.error('Không xác định được vị trí ứng tuyển');
+            return;
+        }
+
+        if (!fileList.length) {
+            notify.warning('Bạn chưa tải lên CV (không bắt buộc nhưng nên có)');
+        }
 
         try {
             await applyJob({
@@ -46,7 +55,12 @@ export const JobDetailPage = () => {
                 cv: fileList[0]?.originFileObj as File | undefined
             });
 
-            Modal.success({
+            // notify.success({
+            //     content: 'Nộp hồ sơ thành công!',
+            //     key: 'apply'
+            // });
+
+            modal.success({
                 title: 'Nộp hồ sơ thành công!',
                 content:
                     'Cảm ơn bạn đã quan tâm. Chúng tôi đã nhận được hồ sơ và sẽ phản hồi trong vòng 3-5 ngày làm việc.',
@@ -57,7 +71,7 @@ export const JobDetailPage = () => {
             form.resetFields();
             setFileList([]);
         } catch (err) {
-            Modal.error({
+            modal.error({
                 title: 'Lỗi',
                 content: 'Đã có lỗi xảy ra khi nộp hồ sơ. Vui lòng thử lại sau.'
             });
@@ -362,9 +376,32 @@ export const JobDetailPage = () => {
                                                     background: '#f8fafc',
                                                     border: '2px dashed #e2e8f0'
                                                 }}
-                                                beforeUpload={() => false}
+                                                beforeUpload={(file) => {
+                                                    const isValidType =
+                                                        file.type === 'application/pdf' || file.type.includes('word');
+
+                                                    if (!isValidType) {
+                                                        notify.error('Chỉ hỗ trợ file PDF hoặc Word');
+                                                        return Upload.LIST_IGNORE;
+                                                    }
+
+                                                    const isLt5M = file.size / 1024 / 1024 < 5;
+
+                                                    if (!isLt5M) {
+                                                        notify.error('File phải nhỏ hơn 5MB');
+                                                        return Upload.LIST_IGNORE;
+                                                    }
+
+                                                    return false;
+                                                }}
                                                 fileList={fileList}
-                                                onChange={(info) => setFileList(info.fileList.slice(-1))}
+                                                onChange={(info) => {
+                                                    setFileList(info.fileList.slice(-1));
+
+                                                    if (info.file.status !== 'removed') {
+                                                        notify.success('Đã tải lên CV');
+                                                    }
+                                                }}
                                                 accept='.pdf,.doc,.docx'
                                                 maxCount={1}
                                             >
@@ -398,7 +435,6 @@ export const JobDetailPage = () => {
                                         >
                                             Gửi hồ sơ ngay
                                         </Button>
-
                                     </Form>
                                 </Card>
                             </div>
