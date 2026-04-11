@@ -31,9 +31,9 @@ const DEFAULT_FORM_VALUES = {
 };
 
 const PHASE_CONFIG = [
-    { key: 'Probation', label: 'Giai đoạn 1 - Thử việc', color: '#1E40AF', icon: <ClockCircleOutlined /> },
-    { key: 'Mid-term', label: 'Giai đoạn 2 - Dự án', color: '#059669', icon: <TeamOutlined /> },
-    { key: 'Final', label: 'Giai đoạn cuối - Tổng kết', color: '#D97706', icon: <TrophyOutlined /> }
+    { key: 'Probation', label: 'Giai đoạn 1', color: '#1E40AF', icon: <ClockCircleOutlined /> },
+    { key: 'Mid-term', label: 'Giai đoạn 2', color: '#059669', icon: <TeamOutlined /> },
+    { key: 'Final', label: 'Giai đoạn cuối', color: '#D97706', icon: <TrophyOutlined /> }
 ];
 
 export const MentorEvaluationV2 = () => {

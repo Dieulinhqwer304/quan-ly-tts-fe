@@ -5,6 +5,7 @@ import {
   LinkOutlined,
   PlusOutlined,
   SaveOutlined,
+  SearchOutlined,
 } from '@ant-design/icons';
 import {
   Button,
@@ -18,13 +19,14 @@ import {
   Modal,
   Popconfirm,
   Row,
-  Select,
   Space,
+  Table,
   Typography,
   Upload,
   message,
 } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
+import type { ColumnsType } from 'antd/es/table';
 import type { UploadFile } from 'antd/es/upload/interface';
 import {
   ModuleFinalTest,
@@ -35,6 +37,72 @@ import { getCompactFileLabel, getCompactLinkLabel } from '../../../utils';
 import { http } from '../../../utils/http';
 
 const { Title, Text } = Typography;
+
+const LIST_PAGE_SIZE = 3;
+
+const pageStyles = `
+  .mentor-learning-path-page .learning-path-list-shell {
+    border: 1px solid #e7edf8;
+    border-radius: 24px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 10px 32px rgba(15, 23, 42, 0.05);
+  }
+
+  .mentor-learning-path-page .learning-path-table .ant-table {
+    background: transparent;
+  }
+
+  .mentor-learning-path-page .learning-path-table .ant-table-thead > tr > th {
+    background: #fff !important;
+    color: #1f2937;
+    font-weight: 600;
+    font-size: 15px;
+    padding: 18px 24px;
+    border-bottom: 1px solid #edf2f7 !important;
+  }
+
+  .mentor-learning-path-page .learning-path-table .ant-table-tbody > tr > td {
+    padding: 16px 24px;
+    border-bottom: 1px solid #edf2f7 !important;
+    color: #334155;
+    transition: background-color 0.2s ease;
+  }
+
+  .mentor-learning-path-page .learning-path-table .ant-table-tbody > tr:hover > td {
+    background: #fafcff !important;
+  }
+
+  .mentor-learning-path-page .learning-path-table .learning-path-row-selected > td {
+    background: #f7faff !important;
+  }
+
+  .mentor-learning-path-page .learning-path-table .ant-pagination {
+    margin: 16px 0 20px !important;
+  }
+
+  .mentor-learning-path-page .learning-path-table .ant-pagination-item,
+  .mentor-learning-path-page .learning-path-table .ant-pagination-prev,
+  .mentor-learning-path-page .learning-path-table .ant-pagination-next {
+    min-width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border-color: #d7e0f0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mentor-learning-path-page .learning-path-table .ant-pagination-item-active {
+    border-color: #3353d8;
+    background: #3353d8;
+  }
+
+  .mentor-learning-path-page .learning-path-table .ant-pagination-item-active a {
+    color: #fff;
+  }
+
+`;
 
 interface ModuleContentItem {
   id: string;
@@ -61,6 +129,8 @@ interface LearningPathItem {
 
 export const MentorLearningPath = () => {
   const [paths, setPaths] = useState<LearningPathItem[]>([]);
+  const [searchText, setSearchText] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedPathId, setSelectedPathId] = useState<string>('');
 
   const [modules, setModules] = useState<LearningModuleItem[]>([]);
@@ -77,6 +147,7 @@ export const MentorLearningPath = () => {
   const [contentModalOpen, setContentModalOpen] = useState(false);
   const [editingContent, setEditingContent] = useState<ModuleContentItem | null>(null);
   const [pathModalOpen, setPathModalOpen] = useState(false);
+  const [pathEditModalOpen, setPathEditModalOpen] = useState(false);
   const [finalTestModalOpen, setFinalTestModalOpen] = useState(false);
 
   const [documentFileList, setDocumentFileList] = useState<UploadFile[]>([]);
@@ -94,6 +165,20 @@ export const MentorLearningPath = () => {
     () => modules.find((module) => module.id === selectedModuleId) || null,
     [modules, selectedModuleId],
   );
+
+  const filteredPaths = useMemo(() => {
+    const keyword = searchText.trim().toLowerCase();
+
+    if (!keyword) {
+      return paths;
+    }
+
+    return paths.filter((path) =>
+      [path.title, path.track, path.description]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(keyword)),
+    );
+  }, [paths, searchText]);
 
   const loadPaths = async () => {
     setIsLoading(true);
@@ -181,6 +266,18 @@ export const MentorLearningPath = () => {
     loadModuleFinalTest(selectedModuleId);
   }, [selectedModuleId]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchText]);
+
+  useEffect(() => {
+    const totalPages = Math.max(1, Math.ceil(filteredPaths.length / LIST_PAGE_SIZE));
+
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, filteredPaths.length]);
+
   const savePathMetadata = async () => {
     if (!selectedPathId) return;
     try {
@@ -188,6 +285,7 @@ export const MentorLearningPath = () => {
       setIsSavingPath(true);
       await http.patch(`/learning-paths/${selectedPathId}`, values);
       message.success('Cập nhật thông tin lộ trình thành công');
+      setPathEditModalOpen(false);
       await loadPaths();
       await loadPathDetail(selectedPathId);
     } catch {
@@ -205,8 +303,12 @@ export const MentorLearningPath = () => {
   const submitCreatePath = async () => {
     try {
       const values = await createPathForm.validateFields();
+      const payload = {
+        ...values,
+        track: values.title,
+      };
       setIsCreatingPath(true);
-      const created = await http.post<{ id?: string; data?: { id?: string } }>('/learning-paths', values);
+      const created = await http.post<{ id?: string; data?: { id?: string } }>('/learning-paths', payload);
       const createdId = created?.id || created?.data?.id;
 
       message.success('Tạo lộ trình đào tạo thành công');
@@ -222,6 +324,26 @@ export const MentorLearningPath = () => {
       }
     } finally {
       setIsCreatingPath(false);
+    }
+  };
+
+  const openEditPath = (path: LearningPathItem) => {
+    setSelectedPathId(path.id);
+    pathForm.setFieldsValue({
+      title: path.title,
+      track: path.track,
+      description: path.description,
+    });
+    setPathEditModalOpen(true);
+  };
+
+  const removePath = async (pathId: string) => {
+    try {
+      await http.delete(`/learning-paths/${pathId}`);
+      message.success('Đã xóa lộ trình đào tạo');
+      await loadPaths();
+    } catch {
+      message.error('Không thể xóa lộ trình đào tạo');
     }
   };
 
@@ -452,91 +574,130 @@ export const MentorLearningPath = () => {
     }
   };
 
+  const pathColumns: ColumnsType<LearningPathItem> = [
+    {
+      title: 'STT',
+      key: 'index',
+      width: 90,
+      align: 'center',
+      render: (_value, _record, index) => (currentPage - 1) * LIST_PAGE_SIZE + index + 1,
+    },
+    {
+      title: 'Tên lộ trình',
+      dataIndex: 'title',
+      key: 'title',
+      render: (value: string) => (
+        <Text strong style={{ color: '#27364b' }}>
+          {value}
+        </Text>
+      ),
+    },
+    {
+      title: 'Mô tả',
+      dataIndex: 'description',
+      key: 'description',
+      render: (value?: string) => <Text type='secondary'>{value?.trim() || '-'}</Text>,
+    },
+    {
+      title: 'Thao tác',
+      key: 'actions',
+      width: 150,
+      align: 'center',
+      render: (_value, record) => (
+        <Space size={8}>
+          <Button
+            type='text'
+            icon={<EditOutlined />}
+            onClick={(event) => {
+              event.stopPropagation();
+              openEditPath(record);
+            }}
+            style={{ paddingInline: 6 }}
+          />
+          <Popconfirm
+            title='Xóa lộ trình này?'
+            okText='Xóa'
+            cancelText='Hủy'
+            onConfirm={() => removePath(record.id)}
+          >
+            <Button
+              danger
+              type='text'
+              icon={<DeleteOutlined />}
+              onClick={(event) => event.stopPropagation()}
+              style={{ paddingInline: 6 }}
+            />
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
   return (
-    <div style={{ padding: 24 }}>
+    <div className='mentor-learning-path-page' style={{ padding: 24 }}>
+      <style>{pageStyles}</style>
       <Space direction='vertical' style={{ width: '100%' }} size={16}>
         <Title level={3} style={{ margin: 0 }}>
           Quản lý lộ trình đào tạo
         </Title>
 
-        <Card loading={isLoading} bodyStyle={{ padding: 20 }}>
-          <Form form={pathForm} layout='vertical'>
-            <Row gutter={[20, 20]} align='top'>
-              <Col xs={24} lg={8}>
-                <div
-                  style={{
-                    height: '100%',
-                    padding: 16,
-                    border: '1px solid #eef2ff',
-                    borderRadius: 12,
-                    background: '#fafbff',
-                  }}
-                >
-                  <Text strong style={{ display: 'block', marginBottom: 12 }}>
-                    Chọn lộ trình
-                  </Text>
-                  <Space direction='vertical' size={12} style={{ width: '100%' }}>
-                    <Select
-                      style={{ width: '100%' }}
-                      value={selectedPathId}
-                      onChange={setSelectedPathId}
-                      options={paths.map((path) => ({
-                        value: path.id,
-                        label: `${path.title} (${path.track})`,
-                      }))}
-                    />
-                    <Button icon={<PlusOutlined />} type='primary' onClick={openCreatePath} block>
-                      Thêm
-                    </Button>
-                  </Space>
-                </div>
-              </Col>
-              <Col xs={24} lg={16}>
-                <div
-                  style={{
-                    height: '100%',
-                    padding: 16,
-                    border: '1px solid #f1f5f9',
-                    borderRadius: 12,
-                    background: '#fff',
-                  }}
-                >
-                  <Row gutter={[12, 0]}>
-                    <Col xs={24} md={12} xl={10}>
-                      <Form.Item label='Tên lộ trình' name='title' rules={[{ required: true, message: 'Bắt buộc' }]}>
-                        <Input />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} md={12} xl={6}>
-                      <Form.Item label='Track' name='track' rules={[{ required: true, message: 'Bắt buộc' }]}>
-                        <Input />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} xl={8}>
-                      <Form.Item label='Mô tả' name='description'>
-                        <Input />
-                      </Form.Item>
-                    </Col>
-                  </Row>
-                  <Row justify='end' style={{ marginTop: 4 }}>
-                    <Col xs={24} sm={14} md={10} xl={8}>
-                      <Button
-                        type='primary'
-                        icon={<SaveOutlined />}
-                        onClick={savePathMetadata}
-                        loading={isSavingPath}
-                        disabled={!selectedPathId}
-                        style={{ width: '100%' }}
-                      >
-                        Lưu thông tin lộ trình
-                      </Button>
-                    </Col>
-                  </Row>
-                </div>
-              </Col>
-            </Row>
-          </Form>
-        </Card>
+        <div className='learning-path-list-shell'>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 16,
+              padding: 20,
+              borderBottom: '1px solid #edf2f7',
+              flexWrap: 'wrap',
+            }}
+          >
+            <Button
+              icon={<PlusOutlined />}
+              type='primary'
+              onClick={openCreatePath}
+            >
+              Thêm mới
+            </Button>
+
+            <Input
+              allowClear
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              placeholder='Tìm kiếm lộ trình đào tạo'
+              prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
+              style={{
+                width: 360,
+                maxWidth: '100%',
+                height: 48,
+                borderRadius: 12,
+              }}
+            />
+          </div>
+
+          <Table
+            className='learning-path-table'
+            rowKey='id'
+            columns={pathColumns}
+            dataSource={filteredPaths}
+            loading={isLoading}
+            pagination={{
+              current: currentPage,
+              pageSize: LIST_PAGE_SIZE,
+              total: filteredPaths.length,
+              onChange: (page) => setCurrentPage(page),
+              showSizeChanger: false,
+              position: ['bottomCenter'],
+            }}
+            locale={{ emptyText: <Empty description='Chưa có lộ trình đào tạo' /> }}
+            rowClassName={(record) => (record.id === selectedPathId ? 'learning-path-row-selected' : '')}
+            onRow={(record) => ({
+              onClick: () => setSelectedPathId(record.id),
+              style: { cursor: 'pointer' },
+            })}
+          />
+        </div>
 
         <Row gutter={[16, 16]}>
           <Col xs={24} lg={10}>
@@ -690,6 +851,29 @@ export const MentorLearningPath = () => {
       </Space>
 
       <Modal
+        title='Chỉnh sửa lộ trình đào tạo'
+        open={pathEditModalOpen}
+        onCancel={() => setPathEditModalOpen(false)}
+        onOk={savePathMetadata}
+        confirmLoading={isSavingPath}
+        destroyOnClose={false}
+        okText='Lưu thông tin lộ trình'
+        cancelText='Hủy'
+      >
+        <Form form={pathForm} layout='vertical'>
+          <Form.Item label='Tên lộ trình' name='title' rules={[{ required: true, message: 'Bắt buộc' }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item label='Track' name='track' rules={[{ required: true, message: 'Bắt buộc' }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item label='Mô tả' name='description'>
+            <Input.TextArea rows={3} />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
         title='Thêm lộ trình đào tạo'
         open={pathModalOpen}
         onCancel={() => setPathModalOpen(false)}
@@ -700,9 +884,6 @@ export const MentorLearningPath = () => {
         <Form form={createPathForm} layout='vertical'>
           <Form.Item label='Tên lộ trình' name='title' rules={[{ required: true, message: 'Bắt buộc' }]}>
             <Input placeholder='Ví dụ: Lộ trình Backend' />
-          </Form.Item>
-          <Form.Item label='Track' name='track' rules={[{ required: true, message: 'Bắt buộc' }]}>
-            <Input placeholder='Ví dụ: Backend Development' />
           </Form.Item>
           <Form.Item label='Mô tả' name='description'>
             <Input.TextArea rows={3} placeholder='Mô tả ngắn về mục tiêu đào tạo' />

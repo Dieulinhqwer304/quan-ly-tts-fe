@@ -277,7 +277,7 @@ export const InternList = () => {
                                 : null,
                             isMentorView
                                 ? {
-                                      title: 'GĐ 1 (Thử việc)',
+                                      title: 'Giai đoạn 1',
                                       key: 'eval_phase1',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Probation');
@@ -315,7 +315,7 @@ export const InternList = () => {
                                 : null,
                             isMentorView
                                 ? {
-                                      title: 'GĐ 2 (Dự án)',
+                                      title: 'Giai đoạn 2',
                                       key: 'eval_phase2',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Mid-term');
@@ -353,7 +353,7 @@ export const InternList = () => {
                                 : null,
                             isMentorView
                                 ? {
-                                      title: 'GĐ Cuối',
+                                      title: 'Giai đoạn cuối',
                                       key: 'eval_final',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Final');
