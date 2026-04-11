@@ -185,6 +185,7 @@ export const InternLearningPathV2 = () => {
     const navigate = useNavigate();
     const [expandedModuleId, setExpandedModuleId] = useState<string>('');
     const [selectedMaterialId, setSelectedMaterialId] = useState<string>('');
+    const [hasInitializedExpansion, setHasInitializedExpansion] = useState(false);
     const [phase1Modules, setPhase1Modules] = useState<Phase1ModuleDetail[]>([]);
     const [isPhase1Loading, setIsPhase1Loading] = useState(false);
     const [isSubmittingFinalTest, setIsSubmittingFinalTest] = useState(false);
@@ -298,6 +299,17 @@ export const InternLearningPathV2 = () => {
         if (!modules.length) {
             setExpandedModuleId('');
             setSelectedMaterialId('');
+            setHasInitializedExpansion(false);
+            return;
+        }
+
+        if (!hasInitializedExpansion && defaultExpandedModuleId) {
+            setExpandedModuleId(defaultExpandedModuleId);
+            setHasInitializedExpansion(true);
+            return;
+        }
+
+        if (!expandedModuleId) {
             return;
         }
 
@@ -305,7 +317,7 @@ export const InternLearningPathV2 = () => {
         if (!expandedStillExists) {
             setExpandedModuleId(defaultExpandedModuleId);
         }
-    }, [defaultExpandedModuleId, expandedModuleId, modules]);
+    }, [defaultExpandedModuleId, expandedModuleId, hasInitializedExpansion, modules]);
 
     useEffect(() => {
         if (!expandedModuleMaterials.length) {

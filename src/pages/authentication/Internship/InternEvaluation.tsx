@@ -52,24 +52,24 @@ type PhaseConfig = {
 const PHASE_CONFIG: PhaseConfig[] = [
     {
         key: 'phase1',
-        label: 'Giai đoạn 1 - Thử việc',
-        shortLabel: 'GĐ 1',
+        label: 'Giai đoạn 1',
+        shortLabel: 'Giai đoạn 1',
         color: '#1D4ED8',
         background: '#EFF6FF',
         icon: <ClockCircleOutlined />
     },
     {
         key: 'phase2',
-        label: 'Giai đoạn 2 - Dự án',
-        shortLabel: 'GĐ 2',
+        label: 'Giai đoạn 2',
+        shortLabel: 'Giai đoạn 2',
         color: '#059669',
         background: '#ECFDF5',
         icon: <TeamOutlined />
     },
     {
         key: 'final',
-        label: 'Giai đoạn cuối - Tổng kết',
-        shortLabel: 'GĐ Cuối',
+        label: 'Giai đoạn cuối',
+        shortLabel: 'Giai đoạn cuối',
         color: '#D97706',
         background: '#FFF7ED',
         icon: <TrophyOutlined />
@@ -293,10 +293,6 @@ export const InternEvaluation = () => {
                             <Title level={3} style={{ margin: 0 }}>
                                 {intern?.user?.fullName || (intern as Intern & { name?: string } | null)?.name || 'Thực tập sinh'}
                             </Title>
-                            <Text type='secondary'>
-                                Xem lại đầy đủ nhận xét của mentor theo 3 giai đoạn thực tập. Màn hình này chỉ để xem,
-                                không cho phép chỉnh sửa.
-                            </Text>
                             <Space wrap size={[8, 8]}>
                                 <Tag>{intern?.track || 'Chưa có chuyên ngành'}</Tag>
                                 <Tag icon={<UserOutlined />}>{mentorName}</Tag>
@@ -344,7 +340,7 @@ export const InternEvaluation = () => {
                                 <Text style={{ color: phase.evaluation?.overallScore != null ? phase.color : '#94A3B8' }}>
                                     {phase.evaluation?.overallScore != null
                                         ? `Điểm tổng: ${phase.evaluation.overallScore}/10`
-                                        : 'Chưa có điểm đánh giá'}
+                                        : ''}
                                 </Text>
                             </Space>
                         </Card>

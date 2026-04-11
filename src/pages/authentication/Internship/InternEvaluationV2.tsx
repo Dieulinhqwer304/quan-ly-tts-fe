@@ -51,9 +51,9 @@ type PhaseConfig = {
 };
 
 const PHASE_CONFIG: PhaseConfig[] = [
-    { key: 'phase1', label: 'Giai đoạn 1 - Thử việc', shortLabel: 'GĐ 1', color: '#1D4ED8', background: '#EFF6FF', icon: <ClockCircleOutlined /> },
-    { key: 'phase2', label: 'Giai đoạn 2 - Dự án', shortLabel: 'GĐ 2', color: '#059669', background: '#ECFDF5', icon: <TeamOutlined /> },
-    { key: 'final', label: 'Giai đoạn cuối - Tổng kết', shortLabel: 'GĐ Cuối', color: '#D97706', background: '#FFF7ED', icon: <TrophyOutlined /> }
+    { key: 'phase1', label: '', shortLabel: 'Giai đoạn 1', color: '#1D4ED8', background: '#EFF6FF', icon: <ClockCircleOutlined /> },
+    { key: 'phase2', label: '', shortLabel: 'Giai đoạn 2', color: '#059669', background: '#ECFDF5', icon: <TeamOutlined /> },
+    { key: 'final', label: '', shortLabel: 'Giai đoạn cuối', color: '#D97706', background: '#FFF7ED', icon: <TrophyOutlined /> }
 ];
 
 const normalizePhaseKey = (phaseType?: string): PhaseKey | null => {
@@ -186,7 +186,6 @@ export const InternEvaluationV2 = () => {
                             <Title level={3} style={{ margin: 0 }}>
                                 {intern?.user?.fullName || 'Thực tập sinh'}
                             </Title>
-                            <Text type='secondary'>Xem lại nhận xét của mentor theo từng giai đoạn thực tập. Màn hình này chỉ để xem.</Text>
                             <Space wrap size={[8, 8]}>
                                 <Tag>{intern?.track || 'Chưa có chuyên ngành'}</Tag>
                                 <Tag icon={<UserOutlined />}>{mentorName}</Tag>
@@ -212,7 +211,7 @@ export const InternEvaluationV2 = () => {
                                     {phase.statusMeta.label}
                                 </Tag>
                                 <Text style={{ color: phase.evaluation?.overallScore != null ? phase.color : '#94A3B8' }}>
-                                    {phase.evaluation?.overallScore != null ? `Điểm tổng: ${phase.evaluation.overallScore}/10` : 'Chưa có điểm đánh giá'}
+                                    {phase.evaluation?.overallScore != null ? `Điểm tổng: ${phase.evaluation.overallScore}/10` : ''}
                                 </Text>
                             </Space>
                         </Card>
