@@ -6,7 +6,21 @@ import {
     EyeOutlined,
     MoreOutlined
 } from '@ant-design/icons';
-import { Button, Card, Empty, Input, Select, Space, Table, Tag, Typography, message, Dropdown, MenuProps, Avatar } from 'antd';
+import {
+    Button,
+    Card,
+    Empty,
+    Input,
+    Select,
+    Space,
+    Table,
+    Tag,
+    Typography,
+    message,
+    Dropdown,
+    MenuProps,
+    Avatar
+} from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -159,7 +173,8 @@ export const RecruitmentJobList = () => {
             requirements: values.requirements,
             location: values.location,
             salaryRange: values.salaryRange,
-            status: values.status
+            status: values.status,
+            deadline: values.deadline
         };
 
         if (editingJob?.id) {
@@ -266,6 +281,16 @@ export const RecruitmentJobList = () => {
         //         </div>
         //     )
         // },
+        {
+            title: 'Thời hạn',
+            dataIndex: 'deadline',
+            key: 'deadline',
+            render: (text: string) => (
+                <Text type='danger' style={{ fontSize: '12px' }}>
+                    {text || '—'}
+                </Text>
+            )
+        },
         {
             title: t('common.status'),
             dataIndex: 'status',

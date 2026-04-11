@@ -22,6 +22,9 @@ export interface RecruitmentPlan {
     jobPositions?: any[];
     createdAt: string;
     updatedAt: string;
+    details?: {
+        positions: any[];
+    };
 }
 
 export interface GetRecruitmentPlansParams {

@@ -42,7 +42,8 @@ export const JobDetailPage = () => {
         }
 
         if (!fileList.length) {
-            notify.warning('Bạn chưa tải lên CV (không bắt buộc nhưng nên có)');
+            notify.error('Vui lòng tải lên CV trước khi gửi');
+            return;
         }
 
         try {
@@ -55,10 +56,7 @@ export const JobDetailPage = () => {
                 cv: fileList[0]?.originFileObj as File | undefined
             });
 
-            // notify.success({
-            //     content: 'Nộp hồ sơ thành công!',
-            //     key: 'apply'
-            // });
+            notify.success('Nộp hồ sơ thành công!');
 
             modal.success({
                 title: 'Nộp hồ sơ thành công!',
@@ -369,7 +367,21 @@ export const JobDetailPage = () => {
                                             />
                                         </Form.Item>
 
-                                        <Form.Item label='Tải lên CV (PDF/DOCX) - Không bắt buộc'>
+                                        <Form.Item
+                                            name='cv'
+                                            label='Tải lên CV (PDF/DOCX)'
+                                            rules={[
+                                                {
+                                                    required: true,
+                                                    validator: () => {
+                                                        if (!fileList.length) {
+                                                            return Promise.reject('Vui lòng tải lên CV!');
+                                                        }
+                                                        return Promise.resolve();
+                                                    }
+                                                }
+                                            ]}
+                                        >
                                             <Upload.Dragger
                                                 style={{
                                                     padding: '24px',
@@ -396,7 +408,10 @@ export const JobDetailPage = () => {
                                                 }}
                                                 fileList={fileList}
                                                 onChange={(info) => {
-                                                    setFileList(info.fileList.slice(-1));
+                                                    const files = info.fileList.slice(-1);
+                                                    setFileList(files);
+
+                                                    form.setFieldsValue({ cv: files });
 
                                                     if (info.file.status !== 'removed') {
                                                         notify.success('Đã tải lên CV');
@@ -423,6 +438,7 @@ export const JobDetailPage = () => {
                                             type='primary'
                                             htmlType='submit'
                                             size='large'
+                                            disabled={!fileList.length}
                                             block
                                             loading={isApplying}
                                             style={{

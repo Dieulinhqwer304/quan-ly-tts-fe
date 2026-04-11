@@ -1,9 +1,10 @@
-import { Button, Col, Form, Input, InputNumber, Row, Select, message, Modal } from 'antd';
+import { Button, Col, Form, Input, InputNumber, Row, Select, message, Modal, DatePicker } from 'antd';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { JobPosition } from '../../../../services/Recruitment/jobPositions';
 import { useResponsive } from '../../../../hooks/useResponsive';
 import { notify } from '../../../../utils/notify';
+import dayjs from 'dayjs';
 
 interface CampaignOption {
     value: string;
@@ -31,6 +32,7 @@ export interface JobFormValues {
     requirements?: string;
     location?: string;
     salaryRange?: string;
+    deadline?: dayjs.Dayjs;
 }
 
 const normalizeStatus = (status?: string): JobFormValues['status'] => {
@@ -89,6 +91,7 @@ export const RecruitmentJobModal = ({
                     description: initialValues.description,
                     requirements: initialValues.requirements,
                     location: initialValues.location,
+                    deadline: initialValues?.deadline ? dayjs(initialValues.deadline) : undefined,
                     salaryFrom,
                     salaryTo,
                     salaryCurrency: salaryCurrency || 'VND'
@@ -114,7 +117,8 @@ export const RecruitmentJobModal = ({
 
             await onSubmit({
                 ...rest,
-                salaryRange
+                salaryRange,
+                deadline: values.deadline ? values.deadline.format('YYYY-MM-DD') : undefined
             });
 
             notify.success(t('common.success'));
@@ -241,6 +245,10 @@ export const RecruitmentJobModal = ({
                     <Input.TextArea rows={3} placeholder={t('recruitment.requirements')} />
                 </Form.Item>
 
+                <Form.Item label='Deadline' name='deadline'>
+                    <DatePicker style={{ width: '100%' }} format='DD/MM/YYYY' />
+                </Form.Item>
+
                 <Form.Item label={t('recruitment.location')} name='location'>
                     <Input placeholder='Hà Nội / TP.HCM / Remote' />
                 </Form.Item>
@@ -257,7 +265,6 @@ export const RecruitmentJobModal = ({
                             <InputNumber style={{ width: '100%' }} type='number' min={0} placeholder='Đến' />
                         </Form.Item>
                     </Col>
-
                     <Col span={4}>
                         <Form.Item label=' ' name='salaryCurrency' initialValue='VND'>
                             <Select
