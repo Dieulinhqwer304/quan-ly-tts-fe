@@ -160,19 +160,10 @@ body {
 }
 
 .custom-notify .ant-notification-notice-close {
+    display: none !important;
     top: 14px;
     right: 14px;
-    color: rgba(255,255,255,0.8);
-}
-
-.custom-notify .ant-notification-notice-close:hover {
-    color: #fff;
-    transform: scale(1.1);
-}
-
-.custom-notify:hover {
-    transform: translateY(-4px) scale(1.02);
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35) !important;
+    color: rgba(255, 255, 255, 0.8);
 }
 
 .custom-notify-success {
@@ -206,17 +197,6 @@ body {
     }
 }
 
-.custom-notify::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    height: 3px;
-    width: 100%;
-    background: rgba(255,255,255,0.7);
-    animation: progressBar 3s linear forwards;
-}
-
 @keyframes progressBar {
     from {
         width: 100%;
@@ -224,4 +204,8 @@ body {
     to {
         width: 0%;
     }
+}
+
+.custom-notify.ant-notification-notice {
+    width: fit-content !important;
 }

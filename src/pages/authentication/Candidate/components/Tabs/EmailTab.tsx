@@ -132,19 +132,6 @@ const TEMPLATES = {
           <p style="margin-top:16px;">
           Vui lòng phản hồi email này để xác nhận tham gia.
           </p>
-          <div style="margin: 24px 0; text-align: center;">
-              <a href="${API_BASE}/interviews/confirm?token={Token}" 
-                style="background:#22c55e;color:#fff;padding:12px 20px;
-                text-decoration:none;border-radius:6px;margin-right:10px;display:inline-block;">
-                Xác nhận tham gia
-              </a>
-
-              <a href="${API_BASE}/interviews/reject?token={Token}" 
-                style="background:#ef4444;color:#fff;padding:12px 20px;
-                text-decoration:none;border-radius:6px;display:inline-block;">
-                Từ chối tham gia
-              </a>
-          </div>
         <p>Trân trọng,<br/><strong>Phòng Tuyển dụng - SV Technologies</strong></p>
           `
     },

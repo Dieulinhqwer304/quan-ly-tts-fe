@@ -347,7 +347,7 @@ export const JobDetailPage = () => {
 
                                         <Form.Item name='coverLetter' label='Thư giới thiệu'>
                                             <Input.TextArea
-                                                placeholder='Viết vài dòng để công ty tao biết mày là ai nhé, xem đủ trình không...'
+                                                placeholder='Hãy giới thiệu ngắn gọn về bản thân, kinh nghiệm và lý do bạn phù hợp với vị trí này.'
                                                 rows={4}
                                                 showCount
                                                 maxLength={1000}

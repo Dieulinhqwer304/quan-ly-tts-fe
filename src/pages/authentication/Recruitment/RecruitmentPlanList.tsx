@@ -1,5 +1,6 @@
 import { EllipsisOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import {
+    App,
     Avatar,
     Button,
     Card,
@@ -29,6 +30,7 @@ import { notify } from '../../../utils/notify';
 const { Title, Text } = Typography;
 
 export const RecruitmentPlanList = () => {
+    const { modal } = App.useApp();
     const navigate = useNavigate();
     const { t } = useTranslation();
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -74,6 +76,7 @@ export const RecruitmentPlanList = () => {
             setAdjustingApprovalsByPlanId(latestAdjustingByPlanId);
         } catch (error) {
             console.error(error);
+            notify.error('Không thể tải danh sách kế hoạch tuyển dụng. Vui lòng thử lại!');
         } finally {
             setIsLoading(false);
         }
@@ -108,22 +111,27 @@ export const RecruitmentPlanList = () => {
             handleView(record);
         } else if (e.key === 'view_adjustment_request') {
             const adjustingApproval = adjustingApprovalsByPlanId[record.id];
+
+            notify.info('Đang hiển thị yêu cầu chỉnh sửa từ Giám đốc');
+
             setSelectedAdjustment({
                 planName: record.name,
                 approval: adjustingApproval
             });
             setIsAdjustmentModalOpen(true);
         } else if (e.key === 'delete') {
-            Modal.confirm({
+            modal.confirm({
                 title: t('common.delete_confirm'),
                 content: `${t('common.delete_confirm_desc')} ${record.name}?`,
                 onOk: async () => {
                     try {
                         await http.delete(`/recruitment-plans/${record.id}`);
-                        notify.success(t('common.success'));
+                        // notify.success(t('common.success'));
+                        notify.success(`Xóa kế hoạch "${record.name}" thành công!`);
                         fetchPlans();
                     } catch {
-                        notify.error(t('common.error'));
+                        // notify.error(t('common.error'));
+                        notify.error(`Xóa kế hoạch "${record.name}" thất bại. Vui lòng thử lại!`);
                     }
                 }
             });
@@ -142,10 +150,7 @@ export const RecruitmentPlanList = () => {
 
         if (status === 'active') {
             return {
-                items: [
-                    { key: 'view', label: t('common.view') },
-                    { key: 'delete', label: t('common.delete'), danger: true }
-                ],
+                items: [{ key: 'view', label: t('common.view') }],
                 onClick: (e) => handleMenuClick(e, record)
             };
         }
@@ -164,9 +169,7 @@ export const RecruitmentPlanList = () => {
             return {
                 items: [
                     { key: 'view', label: t('common.view') },
-                    adjustingApprovalsByPlanId[record.id]
-                        ? { key: 'view_adjustment_request', label: 'Xem yêu cầu chỉnh sửa' }
-                        : null,
+                    { key: 'view_adjustment_request', label: 'Xem yêu cầu chỉnh sửa' },
                     { key: 'edit', label: t('common.edit') },
                     { type: 'divider' },
                     { key: 'delete', label: t('common.delete'), danger: true }
@@ -175,6 +178,14 @@ export const RecruitmentPlanList = () => {
             };
         }
 
+        if (status === 'rejected') {
+            return {
+                items: [
+                    { key: 'view', label: t('common.view') },
+                ].filter(Boolean),
+                onClick: (e) => handleMenuClick(e, record)
+            };
+        }
         // default = draft
         return {
             items: [
@@ -274,6 +285,10 @@ export const RecruitmentPlanList = () => {
                         color = 'red';
                         label = t('recruitment.closed');
                         break;
+                    case 'rejected':
+                        color = 'red';
+                        label = t('recruitment.reject');
+                        break;
                     default:
                         label = s;
                 }
@@ -286,11 +301,21 @@ export const RecruitmentPlanList = () => {
             key: 'action',
             width: 80,
             fixed: 'right',
-            render: (_, record) => (
-                <Dropdown menu={getActionMenu(record)} trigger={['click']}>
-                    <Button type='text' icon={<EllipsisOutlined />} />
-                </Dropdown>
-            )
+            render: (_, record) => {
+                const menu = getActionMenu(record);
+
+                return (
+                    <Dropdown
+                        menu={{
+                            items: menu.items,
+                            onClick: (e) => handleMenuClick(e, record)
+                        }}
+                        trigger={['click']}
+                    >
+                        <Button type='text' icon={<EllipsisOutlined />} onClick={(e) => e.stopPropagation()} />
+                    </Dropdown>
+                );
+            }
         }
     ];
 

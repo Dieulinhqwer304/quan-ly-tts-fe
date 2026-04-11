@@ -381,8 +381,15 @@ export const ScheduleTab = () => {
     };
 
     /* ===== WEEK ===== */
-    const startOfWeek = currentWeek.startOf('week').add(1, 'day');
-    const days = Array.from({ length: 7 }).map((_, i) => startOfWeek.add(i, 'day'));
+    const days: Dayjs[] = [];
+    let current = dayjs();
+
+    while (days.length < 5) {
+        if (current.day() !== 0 && current.day() !== 6) {
+            days.push(current);
+        }
+        current = current.add(1, 'day');
+    }
 
     const isConflict = (newStart, newEnd, currentId) => {
         return schedule.some((ev) => {
@@ -490,6 +497,10 @@ export const ScheduleTab = () => {
                 return;
             }
 
+            if (day.isSame(dayjs(), 'day') && newStart.isBefore(dayjs())) {
+                notify.warning('Không thể đặt lịch trong quá khứ');
+                return;
+            }
             const isDup = schedule.some((ev) => {
                 if (ev.id === id) return false;
 
@@ -608,20 +619,16 @@ export const ScheduleTab = () => {
 
                                         const now = dayjs();
 
-                                        if (!date.isSame(now, 'day')) return {};
-
-                                        const currentHour = now.hour();
-                                        const currentMinute = now.minute();
-
                                         return {
                                             disabledHours: () =>
                                                 Array.from({ length: 24 }, (_, i) => i).filter(
-                                                    (h) => h < START_HOUR || h >= END_HOUR
+                                                    (h) => h < START_HOUR || h > END_HOUR
                                                 ),
+
                                             disabledMinutes: (selectedHour) => {
-                                                if (selectedHour === currentHour) {
+                                                if (date.isSame(now, 'day') && selectedHour === now.hour()) {
                                                     return Array.from({ length: 60 }, (_, i) => i).filter(
-                                                        (m) => m < currentMinute
+                                                        (m) => m < now.minute()
                                                     );
                                                 }
                                                 return [];
@@ -647,9 +654,8 @@ export const ScheduleTab = () => {
                             { key: 'all', label: 'Tất cả' },
                             { key: 'pending', label: 'Chờ lên lịch' },
                             { key: 'scheduled', label: 'Đã lên lịch' },
-                            { key: 'completed', label: 'Xác nhận' },
-                            { key: 'cancelled', label: 'Hủy' },
-                            { key: 'rescheduled', label: 'Đặt lại' }
+                            // { key: 'completed', label: 'Xác nhận' },
+                            { key: 'cancelled', label: 'Hủy' }
                         ]}
                     />
                     {/* LIST SCROLL */}
@@ -718,12 +724,12 @@ export const ScheduleTab = () => {
                         </div>
 
                         <div style={{ marginLeft: 12, fontWeight: 600 }}>
-                            {startOfWeek.format('DD/MM')} - {startOfWeek.add(4, 'day').format('DD/MM/YYYY')}
+                            {days[0]?.format('DD/MM')} - {days[4]?.format('DD/MM/YYYY')}
                         </div>
 
                         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-                            <Tag color='green'>{schedule.length} lịch</Tag>
-                            <Tag color='gold'>{selectedCandidates.length} chọn</Tag>
+                            {/* <Tag color='green'>{schedule.length} lịch</Tag>
+                            <Tag color='gold'>{selectedCandidates.length} chọn</Tag> */}
                         </div>
                     </div>
 
@@ -772,7 +778,21 @@ export const ScheduleTab = () => {
                                             style={{ flex: 1, borderLeft: '1px solid #eee', position: 'relative' }}
                                             onDrop={(e) => handleDrop(e, day)}
                                             onDragOver={(e) => e.preventDefault()}
-                                            onDoubleClick={(e) => handleCreate(e, day)}
+                                            onDoubleClick={(e) => {
+                                                const rect = e.currentTarget.getBoundingClientRect();
+                                                const offsetY = e.clientY - rect.top;
+
+                                                const hour = Math.floor(offsetY / 60) + START_HOUR;
+                                                const minute = Math.round((offsetY % 60) / 5) * 5;
+
+                                                const clickedTime = day.hour(hour).minute(minute);
+
+                                                if (day.isSame(dayjs(), 'day') && clickedTime.isBefore(dayjs())) {
+                                                    return;
+                                                }
+
+                                                handleCreate(e, day);
+                                            }}
                                         >
                                             <div>
                                                 {HOURS.map((h) => (

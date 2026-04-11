@@ -14,7 +14,7 @@ const { RangePicker } = DatePicker;
 interface RecruitmentPlanModalProps {
     open: boolean;
     onCancel: () => void;
-    onSuccess: () => void;
+    onSuccess: (data?: any) => void;
     initialValues?: RecruitmentPlan | null;
     viewOnly?: boolean;
 }
@@ -22,7 +22,7 @@ interface RecruitmentPlanModalProps {
 interface PlanFormValues {
     name: string;
     batch: string;
-    status?: 'draft' | 'pending_approval' | 'request_edit' | 'active' | 'closed';
+    status?: 'draft' | 'pending_approval' | 'request_edit' | 'active' | 'closed' | 'rejected';
     description?: string;
     period?: [dayjs.Dayjs, dayjs.Dayjs];
     positions?: Array<{
@@ -84,7 +84,9 @@ export const RecruitmentPlanModal = ({
         if (s === 'closed') {
             return [{ value: 'closed', label: t('recruitment.closed') }];
         }
-
+        if (s === 'rejected') {
+            return [{ value: 'rejected', label: t('recruitment.reject') }];
+        }
         return [];
     };
 
@@ -135,10 +137,28 @@ export const RecruitmentPlanModal = ({
                 await http.post('/recruitment-plans', formData);
             }
 
-            notify.success(t('common.success'));
-            onSuccess();
+            const finalStatus = formData.status;
+
+            if (!initialValues?.id) {
+                if (finalStatus === 'draft') {
+                    notify.success('Tạo kế hoạch tuyển dụng thành công (Lưu nháp) - Trạng thái: Nháp');
+                } else if (finalStatus === 'pending_approval') {
+                    notify.success('Gửi yêu cầu phê duyệt thành công - Trạng thái: Đang chờ phê duyệt');
+                }
+            } else {
+                if (finalStatus === 'draft') {
+                    notify.success('Cập nhật kế hoạch thành công - Trạng thái: Nháp');
+                } else if (finalStatus === 'pending_approval') {
+                    notify.success('Gửi lại yêu cầu phê duyệt thành công - Trạng thái: Đang chờ phê duyệt');
+                } else {
+                    notify.success('Cập nhật kế hoạch thành công');
+                }
+            }
+
+            onSuccess({ status: finalStatus });
         } catch (error) {
             console.error(error);
+            notify.error('Có lỗi xảy ra khi lưu kế hoạch. Vui lòng thử lại!');
         } finally {
             setIsLoading(false);
         }
@@ -307,6 +327,7 @@ export const RecruitmentPlanModal = ({
                                                             min={1}
                                                             style={{ width: '100%' }}
                                                             placeholder='5'
+                                                            type='number'
                                                         />
                                                     </Form.Item>
                                                 </Col>
@@ -368,7 +389,10 @@ export const RecruitmentPlanModal = ({
                                     name='period'
                                     rules={[{ required: true, message: t('common.required_field') }]}
                                 >
-                                    <RangePicker style={{ width: '100%' }} placeholder={['Ngày bắt đầu', 'Ngày kết thúc']} />
+                                    <RangePicker
+                                        style={{ width: '100%' }}
+                                        placeholder={['Ngày bắt đầu', 'Ngày kết thúc']}
+                                    />
                                 </Form.Item>
                             </Col>
                         </Row>

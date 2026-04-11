@@ -84,7 +84,8 @@
         "request_approval": "Yêu cầu phê duyệt",
         "request_edit": "Yêu cầu chỉnh sửa",
         "all_plans": "Tất cả kế hoạch",
-        "plan": "Kế hoạch"
+        "plan": "Kế hoạch",
+        "reject": "Từ chối"
     },
     "internship": {
         "management": "Quản lý Thực tập",

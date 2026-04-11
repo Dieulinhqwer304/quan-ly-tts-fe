@@ -1,5 +1,12 @@
 import { App } from 'antd';
-import { CheckCircleFilled, CloseCircleFilled, InfoCircleFilled, WarningFilled } from '@ant-design/icons';
+import {
+    CheckCircleFilled,
+    CloseCircleFilled,
+    CloseCircleOutlined,
+    CloseOutlined,
+    InfoCircleFilled,
+    WarningFilled
+} from '@ant-design/icons';
 
 type AppInstance = ReturnType<typeof App.useApp>;
 
@@ -44,9 +51,12 @@ const openNotification = (type: 'success' | 'error' | 'warning' | 'info', input:
     notificationApi.open({
         message: null,
         description: (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 {iconMap[type]}
-                <span style={{ fontSize: 16, fontWeight: 600, color: '#fff' }}>{args.content}</span>
+                <span style={{ fontSize: 16, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap' }}>
+                    {args.content}
+                </span>
+                <CloseOutlined style={{ color: '#fff', fontSize: 18 }} />
             </div>
         ),
         key: args.key,
@@ -71,7 +81,7 @@ export const notify = {
             description: (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <InfoCircleFilled style={{ color: '#3b82f6', fontSize: 22 }} />
-                    <span style={{ fontSize: 15, fontWeight: 500 }}>{args.content}</span>
+                    <span style={{ fontSize: 15, fontWeight: 500, color: '#fff' }}>{args.content}</span>
                 </div>
             ),
             key: args.key,
