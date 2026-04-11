@@ -54,6 +54,7 @@ body {
 .ant-modal .ant-modal-body {
     max-height: 72vh;
     overflow-y: auto;
+    overflow-x: hidden;
 }
 
 .ant-modal .ant-modal-footer {

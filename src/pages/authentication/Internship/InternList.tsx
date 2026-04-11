@@ -18,6 +18,7 @@ import { getProfile } from '../../../services/auth/profile';
 
 import { InternModal } from './components/InternModal';
 import { PlusOutlined } from '@ant-design/icons';
+import { notify } from '../../../utils/notify';
 
 const { Title, Text } = Typography;
 
@@ -59,6 +60,7 @@ export const InternList = () => {
             setInternsData(res);
         } catch (error) {
             console.error(error);
+            notify.error('Không tải được danh sách thực tập sinh');
         } finally {
             setIsLoading(false);
         }
@@ -79,6 +81,7 @@ export const InternList = () => {
                     : '';
                 setCurrentRole(roleFromSingleField || roleFromRolesArray);
             } catch {
+                notify.error('Không lấy được thông tin người dùng');
                 setCurrentRole('');
             }
         };
@@ -87,18 +90,21 @@ export const InternList = () => {
     }, []);
 
     const handleCreate = () => {
+        notify.info('Đang tạo thực tập sinh mới');
         setEditingIntern(null);
         setIsViewOnly(false);
         setIsModalOpen(true);
     };
 
     const handleEdit = (record: any) => {
+        notify.info(`Đang chỉnh sửa: ${record?.user?.fullName}`);
         setEditingIntern(record);
         setIsViewOnly(false);
         setIsModalOpen(true);
     };
 
     const handleView = (record: any) => {
+        notify.info(`Xem thông tin: ${record?.user?.fullName}`);
         setEditingIntern(record);
         setIsViewOnly(true);
         setIsModalOpen(true);

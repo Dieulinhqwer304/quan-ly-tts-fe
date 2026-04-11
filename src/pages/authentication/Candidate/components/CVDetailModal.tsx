@@ -52,6 +52,7 @@ export const CVDetailModal = ({ open, onCancel, candidate: initialCandidate, onU
             setCandidateData(res);
         } catch (error) {
             console.error(error);
+            notify.error('Không tải được thông tin ứng viên');
         } finally {
             setIsCandidateLoading(false);
         }
@@ -68,7 +69,7 @@ export const CVDetailModal = ({ open, onCancel, candidate: initialCandidate, onU
         setIsProcessing(true);
         try {
             await http.patch(`/candidates/${candidate.id}`, { status: 'shortlisted' });
-            notify.success(t('common.success'));
+            notify.success(`Đã shortlist ${candidate.fullName}`);
             fetchCandidate();
             onUpdated?.();
         } catch {
@@ -80,6 +81,10 @@ export const CVDetailModal = ({ open, onCancel, candidate: initialCandidate, onU
 
     const handleReject = async () => {
         if (!candidate?.id) return;
+        if (!rejectReason.trim()) {
+            notify.warning('Vui lòng nhập lý do từ chối');
+            return;
+        }
         setIsProcessing(true);
         try {
             await http.patch(`/candidates/${candidate.id}`, {
@@ -87,7 +92,7 @@ export const CVDetailModal = ({ open, onCancel, candidate: initialCandidate, onU
                 rejectionReason: rejectReason
             });
             setIsRejectModalOpen(false);
-            notify.success(t('common.success'));
+            nnotify.success(`Đã từ chối ${candidate.fullName}`);
             fetchCandidate();
             onUpdated?.();
         } catch {
@@ -213,9 +218,10 @@ export const CVDetailModal = ({ open, onCancel, candidate: initialCandidate, onU
                                         </Button>
                                         <Button
                                             type='primary'
-                                            onClick={() =>
-                                                window.open(candidate.resumeUrl, '_blank', 'noopener,noreferrer')
-                                            }
+                                            onClick={() => {
+                                                notify.info('Đang mở CV...');
+                                                window.open(candidate.resumeUrl, '_blank', 'noopener,noreferrer');
+                                            }}
                                         >
                                             {t('candidate.click_to_preview')}
                                         </Button>

@@ -16,7 +16,8 @@ import {
     TimePicker,
     Tooltip,
     Tabs,
-    Form
+    Form,
+    App
 } from 'antd';
 import { useEffect, useState } from 'react';
 import { http } from '../../../../../utils/http';
@@ -24,6 +25,7 @@ import dayjs, { Dayjs } from 'dayjs';
 import { notify } from '../../../../../utils/notify';
 import { DepartmentSelect } from '../../../../../components/CommonSelect/DepartmentSelect';
 import { getErrorMessage } from '../../../../../utils/getErrorMessage';
+import { CalendarFilled, CalendarTwoTone, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 const { Text } = Typography;
 
 /* ===== CONFIG CALENDAR ===== */
@@ -43,7 +45,22 @@ interface ICandidate {
 const LUNCH_START = 12 * 60;
 const LUNCH_END = 13 * 60 + 30;
 
+const getValidStartDay = () => {
+    const today = dayjs();
+
+    if (today.day() === 6) {
+        return today.add(2, 'day');
+    }
+
+    if (today.day() === 0) {
+        return today.add(1, 'day');
+    }
+
+    return today;
+};
+
 export const ScheduleTab = () => {
+    const { modal } = App.useApp();
     const [formData, setFormData] = useState({
         date: dayjs(),
         time: dayjs(),
@@ -64,11 +81,17 @@ export const ScheduleTab = () => {
     const [schedule, setSchedule] = useState<any[]>([]);
     const [selectedEvent, setSelectedEvent] = useState<any>(null);
 
-    const [currentWeek, setCurrentWeek] = useState(dayjs());
+    const [currentWeek, setCurrentWeek] = useState(getValidStartDay());
     const [contextEvent, setContextEvent] = useState<any>(null);
     const [selectedCandidateId, setSelectedCandidateId] = useState<string>();
     const [activeTab, setActiveTab] = useState('all');
     const [form] = Form.useForm();
+
+    const [contextMenu, setContextMenu] = useState<{
+        x: number;
+        y: number;
+        event: any;
+    } | null>(null);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -163,6 +186,57 @@ export const ScheduleTab = () => {
         });
     }, []);
 
+    const getCandidateSchedules = (candidateId: string) => {
+        return schedule
+            .filter((ev) => ev.candidate?.id === candidateId && ev.status !== 'cancelled')
+            .sort((a, b) => dayjs(a.start).valueOf() - dayjs(b.start).valueOf());
+    };
+
+    const handleConfirm = async (event: any) => {
+        modal.confirm({
+            title: 'Xác nhận tham gia?',
+            content: 'Ứng viên sẽ được đánh dấu đã tham gia phỏng vấn',
+            onOk: async () => {
+                try {
+                    await http.patch(`/interviews/${event.id}/status`, {
+                        status: 'completed'
+                    });
+
+                    notify.success('Đã xác nhận tham gia');
+
+                    await reloadAll();
+                    // const res = await http.get('/interviews');
+                    // setSchedule(res?.hits || res?.data || []);
+                } catch (err) {
+                    notify.error(getErrorMessage(err));
+                }
+            }
+        });
+    };
+
+    const handleRejectInterview = async (event: any) => {
+        modal.confirm({
+            title: 'Từ chối phỏng vấn?',
+            content: 'Lịch sẽ bị hủy',
+            okText: 'Xác nhận',
+            okButtonProps: { danger: true },
+            onOk: async () => {
+                try {
+                    await http.patch(`/interviews/${event.id}/status`, {
+                        status: 'cancelled'
+                    });
+
+                    notify.success('Đã hủy lịch phỏng vấn');
+                    await reloadAll();
+                    // const res = await http.get('/interviews');
+                    // setSchedule(res?.hits || res?.data || []);
+                } catch (err) {
+                    notify.error(getErrorMessage(err));
+                }
+            }
+        });
+    };
+
     const toMinutes = (d: Dayjs) => d.hour() * 60 + d.minute();
 
     const fromMinutes = (m: number, base: Dayjs) => base.hour(Math.floor(m / 60)).minute(m % 60);
@@ -171,7 +245,7 @@ export const ScheduleTab = () => {
         return schedule.some(
             (ev) =>
                 ev.candidate?.id === candidateId &&
-                ['scheduled', 'sent_mail', 'completed', 'cancelled', 'rescheduled'].includes(ev.status)
+                ['scheduled', 'sent_mail', 'completed', 'cancelled'].includes(ev.status)
         );
     };
 
@@ -228,7 +302,7 @@ export const ScheduleTab = () => {
     const isDuplicateCandidate = (candidateId, start, end, currentId) => {
         return schedule.some((ev) => {
             if (ev.id === currentId) return false;
-
+            if (ev.status === 'cancelled') return false;
             if (ev.candidate?.id !== candidateId) return false;
 
             const s = dayjs(ev.start);
@@ -242,11 +316,32 @@ export const ScheduleTab = () => {
         return schedule.some((ev) => {
             const s = dayjs(ev.start);
             const e = dayjs(ev.end);
-
+            if (ev.status === 'cancelled') return false;
             if (department && ev.candidate?.job?.department !== department) return false;
 
             return start.isBefore(e) && end.isAfter(s);
         });
+    };
+
+    const reloadAll = async () => {
+        try {
+            const [candidateRes, interviewRes] = await Promise.all([
+                http.get('/candidates', {
+                    params: {
+                        status: 'cv_dat',
+                        page: 1,
+                        pageSize: 200,
+                        department
+                    }
+                }),
+                http.get('/interviews')
+            ]);
+
+            setCandidates(candidateRes?.hits || candidateRes?.data || []);
+            setSchedule(interviewRes?.hits || interviewRes?.data || []);
+        } catch (err) {
+            notify.error(getErrorMessage(err));
+        }
     };
 
     const generateSchedule = async () => {
@@ -283,7 +378,7 @@ export const ScheduleTab = () => {
         let hasConflict = false;
         const result: any[] = [];
         const isConflictAll = (start: Dayjs, end: Dayjs) => {
-            return [...schedule, ...result].some((ev) => {
+            return [...schedule.filter((ev) => ev.status !== 'cancelled'), ...result].some((ev) => {
                 const s = dayjs(ev.start);
                 const e = dayjs(ev.end);
                 return start.isBefore(e) && end.isAfter(s);
@@ -320,7 +415,7 @@ export const ScheduleTab = () => {
 
                 const nextStart = endTime.add(interval, 'minute');
 
-                const isBlocked = [...schedule, ...result].some((ev) => {
+                const isBlocked = [...schedule.filter((ev) => ev.status !== 'cancelled'), ...result].some((ev) => {
                     const s = dayjs(ev.start);
                     const e = dayjs(ev.end);
 
@@ -382,7 +477,7 @@ export const ScheduleTab = () => {
 
     /* ===== WEEK ===== */
     const days: Dayjs[] = [];
-    let current = dayjs();
+    let current = currentWeek;
 
     while (days.length < 5) {
         if (current.day() !== 0 && current.day() !== 6) {
@@ -390,7 +485,6 @@ export const ScheduleTab = () => {
         }
         current = current.add(1, 'day');
     }
-
     const isConflict = (newStart, newEnd, currentId) => {
         return schedule.some((ev) => {
             if (ev.id === currentId) return false;
@@ -481,7 +575,7 @@ export const ScheduleTab = () => {
 
             const isConflictDrop = schedule.some((ev) => {
                 if (ev.id === id) return false;
-
+                if (ev.status === 'cancelled') return false;
                 if (ev.candidate?.job?.department !== event?.candidate?.job?.department) {
                     return false;
                 }
@@ -556,6 +650,7 @@ export const ScheduleTab = () => {
 
     const now = dayjs();
 
+    const isReadonly = selectedEvent?.status === 'completed' || selectedEvent?.status === 'cancelled';
     return (
         <Row gutter={24}>
             <Col span={8}>
@@ -654,7 +749,7 @@ export const ScheduleTab = () => {
                             { key: 'all', label: 'Tất cả' },
                             { key: 'pending', label: 'Chờ lên lịch' },
                             { key: 'scheduled', label: 'Đã lên lịch' },
-                            // { key: 'completed', label: 'Xác nhận' },
+                            { key: 'completed', label: 'Xác nhận' },
                             { key: 'cancelled', label: 'Hủy' }
                         ]}
                     />
@@ -669,6 +764,7 @@ export const ScheduleTab = () => {
                                         padding: 12,
                                         display: 'flex',
                                         justifyContent: 'flex-start',
+                                        position: 'relative',
                                         cursor: isCandidateScheduled(item.id) ? 'not-allowed' : 'pointer',
                                         background: selectedCandidates.includes(item.id) ? '#e6f7ff' : 'transparent',
                                         opacity: isCandidateScheduled(item.id) ? 0.5 : 1
@@ -699,6 +795,29 @@ export const ScheduleTab = () => {
                                         <br />
                                         <Text type='secondary'>{item.job?.title}</Text>
                                     </div>
+                                    {(() => {
+                                        const events = getCandidateSchedules(item.id);
+
+                                        if (!events.length) return null;
+
+                                        const first = dayjs(events[0].start);
+
+                                        return (
+                                            <Tag
+                                                color='blue'
+                                                style={{
+                                                    position: 'absolute',
+                                                    top: 8,
+                                                    right: 8,
+                                                    borderRadius: 12
+                                                }}
+                                            >
+                                                <CalendarTwoTone style={{ fontSize: 14 }} />{' '}
+                                                {first.format('DD/MM HH:mm')}
+                                                {events.length > 1 && ` (+${events.length - 1})`}
+                                            </Tag>
+                                        );
+                                    })()}
                                 </List.Item>
                             )}
                         />
@@ -718,7 +837,7 @@ export const ScheduleTab = () => {
                         <div style={{ display: 'flex', gap: 6 }}>
                             <Button onClick={() => setCurrentWeek((p) => p.subtract(1, 'week'))}>‹</Button>
 
-                            <Button onClick={() => setCurrentWeek(dayjs())}>Hôm nay</Button>
+                            <Button onClick={() => setCurrentWeek(getValidStartDay())}>Hôm nay</Button>
 
                             <Button onClick={() => setCurrentWeek((p) => p.add(1, 'week'))}>›</Button>
                         </div>
@@ -769,7 +888,9 @@ export const ScheduleTab = () => {
                             <div style={{ flex: 1, display: 'flex' }}>
                                 {days.slice(0, 5).map((day) => {
                                     const dayEvents = schedule.filter(
-                                        (e) => dayjs(e.start).format('YYYY-MM-DD') === day.format('YYYY-MM-DD')
+                                        (e) =>
+                                            e.status !== 'cancelled' &&
+                                            dayjs(e.start).format('YYYY-MM-DD') === day.format('YYYY-MM-DD')
                                     );
 
                                     return (
@@ -840,7 +961,12 @@ export const ScheduleTab = () => {
                                                             }
                                                             onContextMenu={(e) => {
                                                                 e.preventDefault();
-                                                                setContextEvent(event);
+
+                                                                setContextMenu({
+                                                                    x: e.clientX,
+                                                                    y: e.clientY,
+                                                                    event
+                                                                });
                                                             }}
                                                             onClick={() => {
                                                                 setSelectedEvent(event);
@@ -893,6 +1019,64 @@ export const ScheduleTab = () => {
                 </Card>
             </Col>
 
+            {contextMenu && (
+                <div
+                    style={{
+                        position: 'fixed',
+                        top: contextMenu.y,
+                        left: contextMenu.x,
+                        background: '#fff',
+                        border: '1px solid #eee',
+                        borderRadius: 10,
+                        boxShadow: '0 6px 16px rgba(0,0,0,0.12)',
+                        zIndex: 9999,
+                        width: 220,
+                        overflow: 'hidden'
+                    }}
+                    onMouseLeave={() => setContextMenu(null)}
+                >
+                    {/* CONFIRM */}
+                    <div
+                        style={{
+                            padding: '10px 14px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10
+                        }}
+                        onClick={() => {
+                            handleConfirm(contextMenu.event);
+                            setContextMenu(null);
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = '#f5f5f5')}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                    >
+                        <CheckCircleOutlined style={{ color: '#16a34a', fontSize: 16 }} />
+                        <span>Xác nhận tham gia</span>
+                    </div>
+
+                    {/* REJECT */}
+                    <div
+                        style={{
+                            padding: '10px 14px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10,
+                            color: '#dc2626'
+                        }}
+                        onClick={() => {
+                            handleRejectInterview(contextMenu.event);
+                            setContextMenu(null);
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = '#fff1f0')}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                    >
+                        <CloseCircleOutlined style={{ fontSize: 16 }} />
+                        <span>Từ chối phỏng vấn</span>
+                    </div>
+                </div>
+            )}
             {/* MODAL */}
             <Modal
                 open={!!selectedEvent}
@@ -900,10 +1084,16 @@ export const ScheduleTab = () => {
                     setSelectedEvent(null);
                     form.resetFields();
                 }}
-                onOk={() => form.submit()}
+                onOk={() => {
+                    if (!isReadonly) form.submit();
+                }}
+                okText={isReadonly ? 'Đóng' : 'Cập nhật'}
+                okButtonProps={{
+                    disabled: isReadonly
+                }}
                 title='Cập nhật lịch phỏng vấn'
             >
-                <Form form={form} layout='vertical' onFinish={handleUpdate}>
+                <Form form={form} layout='vertical' onFinish={handleUpdate} disabled={isReadonly}>
                     {/* <Form.Item
                         label='Ứng viên'
                         name='candidateId'
@@ -922,13 +1112,41 @@ export const ScheduleTab = () => {
                     <Row gutter={12}>
                         <Col span={12}>
                             <Form.Item label='Ngày' name='date' rules={[{ required: true, message: 'Chọn ngày' }]}>
-                                <DatePicker style={{ width: '100%' }} placeholder='Chọn ngày' />
+                                <DatePicker
+                                    style={{ width: '100%' }}
+                                    placeholder='Chọn ngày'
+                                    disabledDate={(current) => {
+                                        if (!current) return false;
+
+                                        const today = dayjs().startOf('day');
+
+                                        if (current < today) return true;
+
+                                        if (current.day() === 0 || current.day() === 6) return true;
+
+                                        return false;
+                                    }}
+                                />
                             </Form.Item>
                         </Col>
 
                         <Col span={12}>
                             <Form.Item label='Giờ' name='time' rules={[{ required: true, message: 'Chọn giờ' }]}>
-                                <TimePicker style={{ width: '100%' }} format='HH:mm' placeholder='Chọn giờ' />
+                                <TimePicker
+                                    style={{ width: '100%' }}
+                                    format='HH:mm'
+                                    placeholder='Chọn giờ'
+                                    disabledTime={() => {
+                                        return {
+                                            disabledHours: () =>
+                                                Array.from({ length: 24 }, (_, i) => i).filter(
+                                                    (h) => h < START_HOUR || h >= END_HOUR
+                                                ),
+
+                                            disabledMinutes: () => []
+                                        };
+                                    }}
+                                />
                             </Form.Item>
                         </Col>
                     </Row>

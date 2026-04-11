@@ -142,7 +142,7 @@ export const CVList = () => {
             const res = await http.get('/candidates/summary', { params });
             setSummary(res as StatusSummary);
         } catch {
-            // ignore
+            notify.error('Không tải được thống kê ứng viên');
         }
     };
 
@@ -160,6 +160,7 @@ export const CVList = () => {
             ]);
         } catch (e) {
             console.error(e);
+            notify.error('Không tải được danh sách vị trí tuyển dụng');
         }
     };
 
@@ -182,7 +183,7 @@ export const CVList = () => {
             const res = await http.get('/candidates', { params });
             setCandidatesData(res);
         } catch (error) {
-            notify.error(t('common.error'));
+            notify.error('Không tải được danh sách ứng viên');
         } finally {
             setIsLoading(false);
         }
@@ -240,7 +241,10 @@ export const CVList = () => {
     };
 
     const handleBulkAction = async (status: 'shortlisted' | 'rejected_cv') => {
-        if (selectedRowKeys.length === 0) return;
+        if (selectedRowKeys.length === 0) {
+            notify.warning('Vui lòng chọn ít nhất 1 ứng viên');
+            return;
+        }
 
         try {
             await Promise.all(selectedRowKeys.map((id) => http.patch(`/candidates/${id}`, { status })));

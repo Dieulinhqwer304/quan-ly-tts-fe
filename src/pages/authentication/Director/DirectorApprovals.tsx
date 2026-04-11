@@ -39,6 +39,7 @@ import {
     ApprovalType
 } from '../../../services/Recruitment/approvals';
 import { http } from '../../../utils/http';
+import { notify } from '../../../utils/notify';
 
 dayjs.extend(relativeTime);
 
@@ -189,11 +190,12 @@ export const DirectorApprovals = () => {
                 });
             }
 
-            message.success(`Đã cập nhật trạng thái: ${getStatusLabel(status)}`);
+            notify.success(`Đã cập nhật trạng thái: ${getStatusLabel(status)}`);
             setDirectorNote('');
             await refetch();
+            setSelectedRequestId(null);
         } catch (error) {
-            message.error(getActionErrorMessage(error));
+            notify.error(getActionErrorMessage(error));
         }
     };
 
@@ -203,7 +205,7 @@ export const DirectorApprovals = () => {
     return (
         <Layout
             style={{
-                height: 'calc(100vh - 64px)',
+                minHeight: '100vh',
                 background: '#f6f7f8',
                 flexDirection: isMobile ? 'column' : 'row'
             }}
@@ -213,13 +215,12 @@ export const DirectorApprovals = () => {
                 theme='light'
                 style={{
                     borderRight: isMobile ? 'none' : '1px solid #E2E8F0',
-                    borderBottom: isMobile ? '1px solid #E2E8F0' : 'none',
-                    overflowY: 'auto'
+                    borderBottom: isMobile ? '1px solid #E2E8F0' : 'none'
                 }}
             >
                 <div style={{ padding: 16, borderBottom: '1px solid #E2E8F0' }}>
                     <Title level={5} style={{ margin: 0, marginBottom: 12 }}>
-                        Hàng đợi phê duyệt
+                        Danh sách kế hoạch
                     </Title>
 
                     <Select
@@ -311,7 +312,7 @@ export const DirectorApprovals = () => {
                 )}
             </Sider>
 
-            <Content style={{ padding: 0, overflowY: 'auto', position: 'relative' }}>
+            <Content style={{ padding: 0, position: 'relative' }}>
                 {!selectedRequest ? (
                     <div
                         style={{
@@ -354,7 +355,7 @@ export const DirectorApprovals = () => {
                         <div
                             style={{
                                 padding: isMobile ? 12 : isLaptop ? '18px 24px' : '24px 32px',
-                                paddingBottom: canTakeAction ? 180 : 24,
+                                paddingBottom: 24,
                                 maxWidth: 1100,
                                 margin: '0 auto'
                             }}
@@ -445,7 +446,7 @@ export const DirectorApprovals = () => {
                                     </Card>
                                 </Col>
 
-                                <Col span={24}>
+                                {/* <Col span={24}>
                                     <Card bordered={false} style={{ border: '1px solid #E2E8F0' }}>
                                         <Title level={5} style={{ marginTop: 0 }}>
                                             <HistoryOutlined style={{ color: '#1E40AF' }} /> Ghi chú giám đốc
@@ -496,15 +497,25 @@ export const DirectorApprovals = () => {
                                             )}
                                         </div>
                                     </Card>
-                                </Col>
+                                </Col> */}
                             </Row>
                         </div>
 
                         {canTakeAction && (
-                            <div style={{ padding: isMobile ? 12 : '0 24px 24px' }}>
+                            <div
+                                style={{
+                                    maxWidth: 1100,
+                                    margin: '0 auto 24px',
+                                    padding: isMobile ? 12 : '0 24px'
+                                }}
+                            >
                                 <Card
                                     bordered={false}
-                                    style={{ border: '1px solid #E2E8F0', maxWidth: 1100, margin: '0 auto' }}
+                                    style={{
+                                        border: '1px solid #E2E8F0',
+                                        borderRadius: 12,
+                                        boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+                                    }}
                                 >
                                     <Text strong>Ghi chú của giám đốc</Text>
                                     <Input.TextArea
@@ -518,7 +529,7 @@ export const DirectorApprovals = () => {
                                     <div
                                         style={{
                                             display: 'flex',
-                                            justifyContent: 'space-between',
+                                            justifyContent: 'end',
                                             alignItems: isMobile ? 'flex-start' : 'center',
                                             flexDirection: isMobile ? 'column' : 'row',
                                             gap: 10

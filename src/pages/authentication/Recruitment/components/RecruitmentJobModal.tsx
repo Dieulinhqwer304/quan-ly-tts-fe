@@ -1,14 +1,4 @@
-import {
-    Button,
-    Col,
-    Form,
-    Input,
-    InputNumber,
-    Row,
-    Select,
-    message,
-    Modal
-} from 'antd';
+import { Button, Col, Form, Input, InputNumber, Row, Select, message, Modal } from 'antd';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { JobPosition } from '../../../../services/Recruitment/jobPositions';
@@ -79,6 +69,16 @@ export const RecruitmentJobModal = ({
 
     useEffect(() => {
         if (open) {
+            let salaryFrom, salaryTo, salaryCurrency;
+
+            if (initialValues?.salaryRange) {
+                const match = initialValues.salaryRange.match(/(\d+)\s*-\s*(\d+)\s*(\w+)/);
+                if (match) {
+                    salaryFrom = Number(match[1]);
+                    salaryTo = Number(match[2]);
+                    salaryCurrency = match[3];
+                }
+            }
             if (initialValues) {
                 form.setFieldsValue({
                     title: initialValues.title,
@@ -89,7 +89,9 @@ export const RecruitmentJobModal = ({
                     description: initialValues.description,
                     requirements: initialValues.requirements,
                     location: initialValues.location,
-                    salaryRange: initialValues.salaryRange
+                    salaryFrom,
+                    salaryTo,
+                    salaryCurrency: salaryCurrency || 'VND'
                 });
             } else {
                 form.resetFields();
@@ -103,10 +105,18 @@ export const RecruitmentJobModal = ({
         }
     }, [open, initialValues, form, campaignOptions]);
 
-    const onFinish = async (values: JobFormValues) => {
+    const onFinish = async (values: any) => {
         setLoading(true);
         try {
-            await onSubmit(values);
+            const { salaryFrom, salaryTo, salaryCurrency, ...rest } = values;
+
+            const salaryRange = salaryFrom && salaryTo ? `${salaryFrom} - ${salaryTo} ${salaryCurrency}` : undefined;
+
+            await onSubmit({
+                ...rest,
+                salaryRange
+            });
+
             notify.success(t('common.success'));
             onSuccess();
         } catch {
@@ -141,15 +151,15 @@ export const RecruitmentJobModal = ({
             footer={
                 viewOnly
                     ? [
-                          <Button key="close" onClick={onCancel}>
+                          <Button key='close' onClick={onCancel}>
                               {t('common.close')}
                           </Button>
                       ]
                     : [
-                          <Button key="cancel" onClick={onCancel}>
+                          <Button key='cancel' onClick={onCancel}>
                               {t('common.cancel')}
                           </Button>,
-                          <Button key="save" type="primary" loading={loading} onClick={() => form.submit()}>
+                          <Button key='save' type='primary' loading={loading} onClick={() => form.submit()}>
                               {t('common.save')}
                           </Button>
                       ]
@@ -157,7 +167,7 @@ export const RecruitmentJobModal = ({
         >
             <Form
                 form={form}
-                layout="vertical"
+                layout='vertical'
                 onFinish={onFinish}
                 disabled={viewOnly}
                 initialValues={{
@@ -167,15 +177,15 @@ export const RecruitmentJobModal = ({
             >
                 <Form.Item
                     label={t('recruitment.job_title')}
-                    name="title"
+                    name='title'
                     rules={[{ required: true, message: t('common.required_field') }]}
                 >
-                    <Input placeholder={t('recruitment.job_title')} size="large" />
+                    <Input placeholder={t('recruitment.job_title')} size='large' />
                 </Form.Item>
 
                 <Form.Item
                     label={t('recruitment.campaign_name')}
-                    name="campaignId"
+                    name='campaignId'
                     rules={[{ required: true, message: t('common.required_field') }]}
                 >
                     <Select
@@ -189,7 +199,7 @@ export const RecruitmentJobModal = ({
                     <Col xs={24}>
                         <Form.Item
                             label={t('common.department')}
-                            name="department"
+                            name='department'
                             rules={[{ required: true, message: t('common.required_field') }]}
                         >
                             <Select
@@ -206,16 +216,13 @@ export const RecruitmentJobModal = ({
 
                 <Form.Item
                     label={t('recruitment.quantity')}
-                    name="requiredQuantity"
+                    name='requiredQuantity'
                     rules={[{ required: true, message: t('common.required_field') }]}
                 >
                     <InputNumber min={1} style={{ width: '100%' }} />
                 </Form.Item>
 
-                <Form.Item
-                    label={t('common.status')}
-                    name="status"
-                >
+                <Form.Item label={t('common.status')} name='status'>
                     <Select
                         options={[
                             { value: 'draft', label: t('recruitment.draft') },
@@ -226,33 +233,42 @@ export const RecruitmentJobModal = ({
                     />
                 </Form.Item>
 
-                <Form.Item
-                    label={t('recruitment.campaign_desc')}
-                    name="description"
-                >
+                <Form.Item label={t('recruitment.campaign_desc')} name='description'>
                     <Input.TextArea rows={3} placeholder={t('recruitment.campaign_desc')} />
                 </Form.Item>
 
-                <Form.Item
-                    label={t('recruitment.requirements')}
-                    name="requirements"
-                >
+                <Form.Item label={t('recruitment.requirements')} name='requirements'>
                     <Input.TextArea rows={3} placeholder={t('recruitment.requirements')} />
                 </Form.Item>
 
-                <Form.Item
-                    label={t('recruitment.location')}
-                    name="location"
-                >
+                <Form.Item label={t('recruitment.location')} name='location'>
                     <Input placeholder='Hà Nội / TP.HCM / Remote' />
                 </Form.Item>
 
-                <Form.Item
-                    label={t('recruitment.salary')}
-                    name="salaryRange"
-                >
-                    <Input placeholder='1000 - 1500 USD' />
-                </Form.Item>
+                <Row gutter={12}>
+                    <Col span={10}>
+                        <Form.Item label={t('recruitment.salary')} name='salaryFrom'>
+                            <InputNumber style={{ width: '100%' }} type='number' min={0} placeholder='Từ' />
+                        </Form.Item>
+                    </Col>
+
+                    <Col span={10}>
+                        <Form.Item label={t('recruitment.salary')} name='salaryTo'>
+                            <InputNumber style={{ width: '100%' }} type='number' min={0} placeholder='Đến' />
+                        </Form.Item>
+                    </Col>
+
+                    <Col span={4}>
+                        <Form.Item label=' ' name='salaryCurrency' initialValue='VND'>
+                            <Select
+                                options={[
+                                    { value: 'VND', label: 'VND' },
+                                    { value: 'USD', label: 'USD' }
+                                ]}
+                            />
+                        </Form.Item>
+                    </Col>
+                </Row>
             </Form>
         </Modal>
     );
