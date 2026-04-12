@@ -153,8 +153,8 @@ export const JobBoardPage = () => {
                             size='large'
                             style={{
                                 flex: 1,
-                                marginLeft:'-300px',
-                                maxWidth: '300px',
+                                marginLeft:'-200px',
+                                maxWidth: '400px',
                                 marginTop:'5px',
                                 borderRadius: '12px',
                                 height: '44px'
