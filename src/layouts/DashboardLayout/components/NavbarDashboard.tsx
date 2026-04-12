@@ -321,38 +321,24 @@ export const NavbarDashboard = ({ collapsed, isMobile, isLaptop, mobileOpen, onM
                     height: '64px',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: collapsed ? 'center' : 'flex-start',
-                    padding: collapsed ? '0' : '0 24px',
+                    justifyContent: collapsed ? 'flex-start' : 'flex-start',
+                    padding: collapsed ? '0 10px' : '0 10px',
                     borderBottom: '1px solid rgba(5, 5, 5, 0.06)'
                 }}
             >
-                <div
+                <img
+                    src='/assets/logo.png'
+                    alt='logo'
                     style={{
-                        width: '32px',
-                        height: '32px',
-                        background: `linear-gradient(135deg, #1E40AF 0%, #0D9488 100%)`,
-                        borderRadius: '8px',
+                        width: collapsed ? '32px' : '36px',
+                        height: collapsed ? '32px' : '36px',
+                        objectFit: 'contain',
                         marginRight: collapsed ? 0 : '12px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#fff',
-                        fontWeight: 'bold',
-                        flexShrink: 0,
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        flexShrink: 0
                     }}
                     onClick={() => navigate(RouteConfig.ModuleSelection.path)}
-                >
-                    {currentModule === 'recruitment'
-                        ? 'T'
-                        : currentModule === 'training'
-                          ? 'Đ'
-                          : currentModule === 'director'
-                            ? 'G'
-                            : currentModule === 'admin'
-                              ? 'Q'
-                              : 'H'}
-                </div>
+                />
                 {!collapsed && (
                     <span
                         style={{ fontSize: '18px', fontWeight: '700', color: '#1E293B', cursor: 'pointer' }}

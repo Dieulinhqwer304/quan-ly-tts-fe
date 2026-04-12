@@ -111,23 +111,22 @@ export const JobDetailPage = () => {
                 }}
             >
                 <div
-                    style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}
+                    style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
                     onClick={() => navigate(RouteConfig.PublicJobBoard.path)}
                 >
-                    <div
+                    <img
+                        src='/assets/logo.png'
+                        alt='logo'
                         style={{
-                            width: 32,
-                            height: 32,
-                            background: '#1E40AF',
-                            borderRadius: '8px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: '#fff'
+                            width: '50px',
+                            height: '50px',
+                            objectFit: 'contain',
+                            marginRight: '12px',
+                            cursor: 'pointer',
+                            flexShrink: 0
                         }}
-                    >
-                        <GlobalOutlined style={{ fontSize: '18px' }} />
-                    </div>
+                        onClick={() => navigate(RouteConfig.ModuleSelection.path)}
+                    />
                     <Title level={4} style={{ margin: 0, fontSize: '18px' }}>
                         TTS-Learning
                     </Title>

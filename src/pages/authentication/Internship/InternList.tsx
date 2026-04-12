@@ -111,7 +111,7 @@ export const InternList = () => {
     };
 
     const isRecruitmentInternPage = location.pathname.startsWith('/recruitment/interns');
-    const canManageInterns = currentRole === 'admin' || currentRole === 'super_admin';
+    const canManageInterns = currentRole === 'admin' || currentRole === 'super_admin' || currentRole === 'hr';
     const canMentorScopedEdit =
         location.pathname.startsWith(RouteConfig.TrainingInternList.path) && currentRole === 'mentor';
     const canEditInterns = canManageInterns || canMentorScopedEdit;

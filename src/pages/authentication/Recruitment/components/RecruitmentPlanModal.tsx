@@ -143,7 +143,7 @@ export const RecruitmentPlanModal = ({
                 if (finalStatus === 'draft') {
                     notify.success('Tạo kế hoạch tuyển dụng thành công (Lưu nháp) - Trạng thái: Nháp');
                 } else if (finalStatus === 'pending_approval') {
-                    notify.success('Gửi yêu cầu phê duyệt thành công - Trạng thái: Đang chờ phê duyệt');
+                    notify.success('Gửi yêu cầu phê duyệt thành công');
                 }
             } else {
                 if (finalStatus === 'draft') {

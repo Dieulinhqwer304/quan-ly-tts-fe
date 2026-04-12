@@ -44,23 +44,22 @@ export const JobBoardPage = () => {
                 }}
             >
                 <div
-                    style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}
+                    style={{ display: 'flex', alignItems: 'center', marginLeft: '-24px', cursor: 'pointer' }}
                     onClick={() => navigate('/')}
                 >
-                    <div
+                    <img
+                        src='/assets/logo.png'
+                        alt='logo'
                         style={{
-                            width: 36,
-                            height: 36,
-                            background: '#1E40AF',
-                            borderRadius: '10px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: '#fff'
+                            width: '50px',
+                            height: '50px',
+                            objectFit: 'contain',
+                            marginRight: '12px',
+                            cursor: 'pointer',
+                            flexShrink: 0
                         }}
-                    >
-                        <GlobalOutlined style={{ fontSize: '20px' }} />
-                    </div>
+                        onClick={() => navigate(RouteConfig.ModuleSelection.path)}
+                    />
                     <Title level={4} style={{ margin: 0, color: '#1e293b' }}>
                         TTS-Learning
                     </Title>
@@ -227,7 +226,8 @@ export const JobBoardPage = () => {
                                                     fontSize: '13px'
                                                 }}
                                             >
-                                                <FieldTimeOutlined /> Cần {job.required || job.requiredQuantity || 0} vị trí
+                                                <FieldTimeOutlined /> Cần {job.required || job.requiredQuantity || 0} vị
+                                                trí
                                             </div>
                                         </Space>
 
@@ -249,7 +249,8 @@ export const JobBoardPage = () => {
                                             }}
                                         >
                                             <Text style={{ color: '#1E40AF', fontWeight: 600 }}>
-                                                {job.filled || job.filledQuantity || 0} / {job.required || job.requiredQuantity || 0} suất đã nhận
+                                                {job.filled || job.filledQuantity || 0} /{' '}
+                                                {job.required || job.requiredQuantity || 0} suất đã nhận
                                             </Text>
                                             <Button type='primary' shape='round' icon={<ArrowRightOutlined />}>
                                                 Chi tiết
