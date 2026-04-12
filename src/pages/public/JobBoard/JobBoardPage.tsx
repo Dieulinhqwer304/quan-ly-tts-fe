@@ -134,20 +134,41 @@ export const JobBoardPage = () => {
                     <div
                         style={{
                             display: 'flex',
-                            justifyContent: 'space-between',
                             alignItems: 'center',
-                            marginBottom: '32px'
+                            justifyContent: 'space-between',
+                            gap: '16px',
+                            marginBottom: '32px',
+                            flexWrap: 'wrap'
                         }}
                     >
-                        <Title level={3} style={{ margin: 0 }}>
+                        {/* LEFT: Title */}
+                        <Title level={3} style={{ margin: 0, flexShrink: 0 }}>
                             Vị trí đang tuyển ({jobs.length})
                         </Title>
-                        <Space>
+
+                        {/* CENTER: Search */}
+                        <Input
+                            placeholder='Tìm kiếm vị trí, ngôn ngữ, hoặc kỹ năng...'
+                            prefix={<SearchOutlined style={{ color: '#94a3b8', fontSize: '18px' }} />}
+                            size='large'
+                            style={{
+                                flex: 1,
+                                marginLeft:'-300px',
+                                maxWidth: '300px',
+                                marginTop:'5px',
+                                borderRadius: '12px',
+                                height: '44px'
+                            }}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            onPressEnter={(e: any) => setSearchText(e.target.value)}
+                        />
+
+                        {/* RIGHT: Sort */}
+                        <Space style={{ flexShrink: 0 }}>
                             <Text type='secondary'>Sắp xếp theo:</Text>
                             <Select
                                 defaultValue='newest'
                                 style={{ width: 140 }}
-                                bordered={false}
                                 options={[
                                     { value: 'newest', label: 'Mới nhất' },
                                     { value: 'salary', label: 'Lương cao' }
@@ -155,20 +176,7 @@ export const JobBoardPage = () => {
                             />
                         </Space>
                     </div>
-                    <Input
-                        placeholder='Tìm kiếm vị trí, ngôn ngữ, hoặc kỹ năng...'
-                        prefix={<SearchOutlined style={{ color: '#94a3b8', fontSize: '18px' }} />}
-                        size='large'
-                        style={{
-                            border: 'none',
-                            borderRadius: '12px',
-                            height: '48px',
-                            marginBottom: '32px',
-                            width: '48%'
-                        }}
-                        onChange={(e) => setSearchText(e.target.value)}
-                        onPressEnter={(e: any) => setSearchText(e.target.value)}
-                    />
+
                     {isLoading ? (
                         <Row gutter={[24, 24]}>
                             {[1, 2, 3, 4].map((i) => (
