@@ -44,15 +44,15 @@ export const JobBoardPage = () => {
                 }}
             >
                 <div
-                    style={{ display: 'flex', alignItems: 'center', marginLeft: '-24px', cursor: 'pointer' }}
+                    style={{ display: 'flex', alignItems: 'center', marginLeft: '-30px', cursor: 'pointer' }}
                     onClick={() => navigate('/')}
                 >
                     <img
-                        src='/assets/logo.png'
+                        src='/assets/logo_svtech.png'
                         alt='logo'
                         style={{
-                            width: '50px',
-                            height: '50px',
+                            width: '220px',
+                            height: '220px',
                             objectFit: 'contain',
                             marginRight: '12px',
                             cursor: 'pointer',
@@ -60,9 +60,6 @@ export const JobBoardPage = () => {
                         }}
                         onClick={() => navigate(RouteConfig.ModuleSelection.path)}
                     />
-                    <Title level={4} style={{ margin: 0, color: '#1e293b' }}>
-                        TTS-Learning
-                    </Title>
                 </div>
                 <Space size='large'>
                     <Button type='text' style={{ fontWeight: 500 }}>
