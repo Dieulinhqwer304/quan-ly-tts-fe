@@ -97,7 +97,7 @@ export const JobBoardPage = () => {
                     {/* Content */}
                     <div
                         style={{
-                            maxWidth: 800,
+                            maxWidth: 850,
                             margin: '0 auto',
                             position: 'relative',
                             zIndex: 1
@@ -107,7 +107,7 @@ export const JobBoardPage = () => {
                             level={1}
                             style={{
                                 color: '#fff',
-                                fontSize: '42px',
+                                fontSize: '39px',
                                 fontWeight: 500,
                                 marginBottom: '16px'
                             }}
