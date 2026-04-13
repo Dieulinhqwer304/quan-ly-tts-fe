@@ -38,6 +38,12 @@ const normalizeInternStatus = (status?: string): 'active' | 'completed' | 'termi
     return '';
 };
 
+const getMentorEvaluationPath = (internId: string, phase: 'Probation' | 'Mid-term' | 'Final') =>
+    `${RouteConfig.MentorEvaluation.getPath(internId)}?phase=${encodeURIComponent(phase)}`;
+
+const hasCompletedEvaluation = (evaluations: any[] = [], phase: 'Probation' | 'Mid-term' | 'Final') =>
+    evaluations.some((evaluation) => evaluation?.type === phase && evaluation?.status === 'completed');
+
 export const InternList = () => {
     // ... (rest of the component)
     const { t } = useTranslation();
@@ -286,7 +292,7 @@ export const InternList = () => {
                                 : null,
                             isMentorView
                                 ? {
-                                      title: 'Giai đoạn 1',
+                                      title: 'Giai đoạn đào tạo',
                                       key: 'eval_phase1',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Probation');
@@ -294,7 +300,7 @@ export const InternList = () => {
                                               return (
                                                   <div
                                                       onClick={() =>
-                                                          navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                          navigate(getMentorEvaluationPath(record.id, 'Probation'))
                                                       }
                                                       style={{ cursor: 'pointer' }}
                                                   >
@@ -313,7 +319,7 @@ export const InternList = () => {
                                                   size='small'
                                                   type='dashed'
                                                   onClick={() =>
-                                                      navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                      navigate(getMentorEvaluationPath(record.id, 'Probation'))
                                                   }
                                               >
                                                   Đánh giá
@@ -324,15 +330,15 @@ export const InternList = () => {
                                 : null,
                             isMentorView
                                 ? {
-                                      title: 'Giai đoạn 2',
+                                      title: 'Giai đoạn tham gia dự án',
                                       key: 'eval_phase2',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Mid-term');
-                                          if (e?.overallScore != null) {
+                                          if (e?.status === 'completed' && e?.overallScore != null) {
                                               return (
                                                   <div
                                                       onClick={() =>
-                                                          navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                          navigate(getMentorEvaluationPath(record.id, 'Mid-term'))
                                                       }
                                                       style={{ cursor: 'pointer' }}
                                                   >
@@ -351,7 +357,7 @@ export const InternList = () => {
                                                   size='small'
                                                   type='dashed'
                                                   onClick={() =>
-                                                      navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                      navigate(getMentorEvaluationPath(record.id, 'Mid-term'))
                                                   }
                                               >
                                                   Đánh giá
@@ -365,12 +371,15 @@ export const InternList = () => {
                                       title: 'Giai đoạn cuối',
                                       key: 'eval_final',
                                       render: (_: any, record: any) => {
+                                          const canEvaluateFinal =
+                                              hasCompletedEvaluation(record.evaluations, 'Probation') &&
+                                              hasCompletedEvaluation(record.evaluations, 'Mid-term');
                                           const e = record.evaluations?.find((x: any) => x.type === 'Final');
-                                          if (e?.overallScore != null) {
+                                          if (e?.status === 'completed' && e?.overallScore != null) {
                                               return (
                                                   <div
                                                       onClick={() =>
-                                                          navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                          navigate(getMentorEvaluationPath(record.id, 'Final'))
                                                       }
                                                       style={{ cursor: 'pointer' }}
                                                   >
@@ -385,15 +394,26 @@ export const InternList = () => {
                                               );
                                           }
                                           return (
-                                              <Button
-                                                  size='small'
-                                                  type='dashed'
-                                                  onClick={() =>
-                                                      navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                              <Tooltip
+                                                  title={
+                                                      canEvaluateFinal
+                                                          ? undefined
+                                                          : 'Cần hoàn tất giai đoạn đào tạo và giai đoạn tham gia dự án trước'
                                                   }
                                               >
-                                                  Đánh giá
-                                              </Button>
+                                                  <span>
+                                                      <Button
+                                                          size='small'
+                                                          type='dashed'
+                                                          disabled={!canEvaluateFinal}
+                                                          onClick={() =>
+                                                              navigate(getMentorEvaluationPath(record.id, 'Final'))
+                                                          }
+                                                      >
+                                                          Đánh giá
+                                                      </Button>
+                                                  </span>
+                                              </Tooltip>
                                           );
                                       }
                                   }

@@ -51,8 +51,8 @@ type PhaseConfig = {
 };
 
 const PHASE_CONFIG: PhaseConfig[] = [
-    { key: 'phase1', label: '', shortLabel: 'Giai đoạn 1', color: '#1D4ED8', background: '#EFF6FF', icon: <ClockCircleOutlined /> },
-    { key: 'phase2', label: '', shortLabel: 'Giai đoạn 2', color: '#059669', background: '#ECFDF5', icon: <TeamOutlined /> },
+    { key: 'phase1', label: '', shortLabel: 'Giai đoạn đào tạo', color: '#1D4ED8', background: '#EFF6FF', icon: <ClockCircleOutlined /> },
+    { key: 'phase2', label: '', shortLabel: 'Giai đoạn tham gia dự án', color: '#059669', background: '#ECFDF5', icon: <TeamOutlined /> },
     { key: 'final', label: '', shortLabel: 'Giai đoạn cuối', color: '#D97706', background: '#FFF7ED', icon: <TrophyOutlined /> }
 ];
 
@@ -223,7 +223,7 @@ export const InternEvaluationV2 = () => {
                 <Card
                     variant='borderless'
                     style={{ borderRadius: '12px', border: '1px solid #E2E8F0' }}
-                    title='Giai đoạn 1 - Thử việc'
+                    title='Giai đoạn đào tạo'
                     extra={<Tag color={phaseSummaries[0]?.statusMeta.color}>{phaseSummaries[0]?.statusMeta.label}</Tag>}
                 >
                     <Phase1ModuleEvaluationBoard

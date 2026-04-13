@@ -45,6 +45,28 @@ const attachmentButtonStyle = {
     textAlign: 'left' as const,
 };
 
+const getTaskStatusMeta = (status?: string) => {
+    const normalizedStatus = String(status || '').toLowerCase();
+
+    if (normalizedStatus === 'under_review') {
+        return { color: 'gold', label: 'Đang xem xét' };
+    }
+
+    if (normalizedStatus === 'need_rework') {
+        return { color: 'volcano', label: 'Yêu cầu chỉnh sửa' };
+    }
+
+    if (normalizedStatus === 'in_progress') {
+        return { color: 'blue', label: 'Đang thực hiện' };
+    }
+
+    if (normalizedStatus === 'completed') {
+        return { color: 'green', label: 'Đã hoàn thành' };
+    }
+
+    return { color: 'default', label: 'Cần làm' };
+};
+
 export const InternTaskBoard = () => {
     const { t } = useTranslation();
     const { isMobile, isLaptop } = useResponsive();
@@ -57,6 +79,7 @@ export const InternTaskBoard = () => {
     const [isLoadingIntern, setIsLoadingIntern] = useState(true);
     const [isLoadingTasks, setIsLoadingTasks] = useState(false);
     const [isMutating, setIsMutating] = useState(false);
+    const [statusUpdatingTaskId, setStatusUpdatingTaskId] = useState<string | null>(null);
 
     const fetchTasks = async (id: string) => {
         setIsLoadingTasks(true);
@@ -146,6 +169,36 @@ export const InternTaskBoard = () => {
         setSubmissionFileList([]);
     }, [selectedTask?.id]);
 
+    const toggleTaskProgressStatus = async (task: Task) => {
+        const normalizedStatus = task.status?.toLowerCase();
+        const nextStatus =
+            normalizedStatus === 'to_do' ? 'in_progress' : normalizedStatus === 'in_progress' ? 'to_do' : null;
+
+        if (!nextStatus) {
+            return;
+        }
+
+        setStatusUpdatingTaskId(task.id);
+        try {
+            await http.patch(`/tasks/${task.id}/status`, { status: nextStatus });
+
+            if (selectedTask?.id === task.id) {
+                const refreshedTask = await http.get<Task>(`/tasks/${task.id}`);
+                setSelectedTask(refreshedTask);
+            }
+
+            if (internId) {
+                await fetchTasks(internId);
+            }
+
+            message.success(nextStatus === 'in_progress' ? 'Đã chuyển sang đang thực hiện' : 'Đã chuyển về cần làm');
+        } catch {
+            message.error(t('common.error'));
+        } finally {
+            setStatusUpdatingTaskId(null);
+        }
+    };
+
     const renderTaskCard = (task: Task) => (
         <Card
             key={task.id}
@@ -159,6 +212,20 @@ export const InternTaskBoard = () => {
             bodyStyle={{ padding: '16px' }}
             onClick={() => loadTaskDetail(task)}
         >
+            {(() => {
+                const statusMeta = getTaskStatusMeta(task.status);
+                const shouldShowStatusTag = ['in_progress', 'under_review', 'need_rework'].includes(
+                    String(task.status || '').toLowerCase(),
+                );
+
+                return shouldShowStatusTag ? (
+                    <div style={{ marginBottom: '10px' }}>
+                        <Tag color={statusMeta.color} style={{ borderRadius: '999px', marginInlineEnd: 0 }}>
+                            {statusMeta.label}
+                        </Tag>
+                    </div>
+                ) : null;
+            })()}
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                 <Tag
                     color={
@@ -179,7 +246,19 @@ export const InternTaskBoard = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#64748B' }}>
                     <CalendarOutlined /> {task.dueDate}
                 </div>
-                <Avatar size='small' src={task.internAvatar} />
+                {task.status?.toLowerCase() === 'to_do' || task.status?.toLowerCase() === 'in_progress' ? (
+                    <Button
+                        size='small'
+                        type={task.status?.toLowerCase() === 'to_do' ? 'primary' : 'default'}
+                        loading={statusUpdatingTaskId === task.id}
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            void toggleTaskProgressStatus(task);
+                        }}
+                    >
+                        {task.status?.toLowerCase() === 'to_do' ? 'Bắt đầu' : 'Đưa về cần làm'}
+                    </Button>
+                ) : null}
             </div>
         </Card>
     );
@@ -489,7 +568,7 @@ export const InternTaskBoard = () => {
                                 </Text>
                                 <Input
                                     prefix={<LinkOutlined style={{ color: '#9ca3af' }} />}
-                                    placeholder='https://github.com/company/repo/pull/123'
+                                    placeholder='nhập link tài liệu sản phẩm của bạn...'
                                     value={repoLink}
                                     onChange={(event) => setRepoLink(event.target.value)}
                                 />
@@ -519,11 +598,6 @@ export const InternTaskBoard = () => {
                                 type='primary'
                                 block
                                 onClick={async () => {
-                                    if (!repoLink.trim() && submissionFileList.length === 0) {
-                                        message.warning('Vui lòng nhập link hoặc upload tài liệu trước khi nộp.');
-                                        return;
-                                    }
-
                                     setIsMutating(true);
                                     try {
                                         const currentTaskId = selectedTask.id;
