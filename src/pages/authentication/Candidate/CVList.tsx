@@ -75,14 +75,12 @@ type AllowedActionStatus =
     | 'rejected_cv'
     | 'rejected_interview';
 
-const STATUS_ACTIONS: AllowedActionStatus[] = [
-    'pending_review',
-    'shortlisted',
-    'interview_scheduled',
-    'offer',
-    'rejected_cv',
-    'rejected_interview'
-];
+const STATUS_FLOW: Record<string, string[]> = {
+    pending_review: ['shortlisted', 'rejected_cv'],
+    shortlisted: ['interview_scheduled'],
+    interview_scheduled: ['offer', 'rejected_interview'],
+    offer: ['rejected_interview', 'converted_to_intern']
+};
 
 const isStatusInTab = (tab: string, status: AllowedActionStatus) => {
     if (tab === 'all') return true;
@@ -240,7 +238,7 @@ export const CVList = () => {
         await handleChangeStatus(id, name, 'rejected_cv');
     };
 
-    const handleBulkAction = async (status: 'shortlisted' | 'rejected_cv') => {
+    const handleBulkAction = async (status: string) => {
         if (selectedRowKeys.length === 0) {
             notify.warning('Vui lòng chọn ít nhất 1 ứng viên');
             return;
@@ -248,24 +246,16 @@ export const CVList = () => {
 
         try {
             await Promise.all(selectedRowKeys.map((id) => http.patch(`/candidates/${id}`, { status })));
-            notify.success(
-                status === 'shortlisted' ? 'Đã shortlist các hồ sơ đã chọn.' : 'Đã từ chối các hồ sơ đã chọn.'
-            );
+
+            notify.success('Cập nhật trạng thái thành công');
             setSelectedRowKeys([]);
 
-            const nextTab = getTabForStatus(status);
-            if (isStatusInTab(activeTab, status)) {
-                fetchCandidates();
-            } else {
-                setActiveTab(nextTab);
-                setPage(1);
-            }
+            fetchCandidates();
             fetchSummary();
         } catch {
-            notify.error(t('common.error'));
+            notify.error('Có lỗi xảy ra');
         }
     };
-
     const openConvertModal = (candidate: Candidate) => {
         setConvertingCandidate(candidate);
         setIsConvertModalOpen(true);
@@ -343,59 +333,79 @@ export const CVList = () => {
             fixed: 'right',
             align: 'right',
             render: (_: any, record: any) => {
-                const actionMenu: MenuProps = {
-                    items: [
+                const buildMenuItems = (record: Candidate): MenuProps['items'] => {
+                    const items: MenuProps['items'] = [
                         {
                             key: 'view',
                             label: t('common.view'),
                             icon: <EyeOutlined />,
                             onClick: () => handleView(record)
-                        },
-                        {
+                        }
+                    ];
+
+                    if (record.status === 'pending_review') {
+                        items.push(
+                            {
+                                key: 'shortlist',
+                                label: t('candidate.shortlist_candidate'),
+                                icon: <CheckCircleOutlined />,
+                                onClick: () => handleChangeStatus(record.id, record.fullName, 'shortlisted')
+                            },
+                            {
+                                key: 'reject',
+                                label: t('candidate.reject_candidate'),
+                                icon: <CloseCircleOutlined />,
+                                danger: true,
+                                onClick: () => handleChangeStatus(record.id, record.fullName, 'rejected_cv')
+                            }
+                        );
+                    }
+
+                    if (record.status === 'shortlisted') {
+                        items.push({
                             key: 'interview',
                             label: t('interview.schedule_title'),
                             icon: <CalendarOutlined />,
-                            disabled: record.status !== 'shortlisted',
                             onClick: () => navigate('/recruitment/interviews')
-                        },
-                        {
-                            key: 'change-status',
-                            label: 'Chuyển trạng thái',
-                            children: STATUS_ACTIONS.map((status) => ({
-                                key: `status-${status}`,
-                                label: STATUS_TAG[status]?.label ? t(STATUS_TAG[status].label) : status,
-                                disabled: record.status === status,
-                                onClick: () => handleChangeStatus(record.id, record.fullName, status)
-                            }))
-                        },
-                        {
-                            key: 'convert-to-intern',
-                            label: 'Chuyển thành thực tập sinh',
-                            disabled: record.status !== 'offer',
-                            onClick: () => openConvertModal(record as Candidate)
-                        },
-                        { type: 'divider' },
-                        {
-                            key: 'shortlist',
-                            label: t('candidate.shortlist_candidate'),
-                            icon: <CheckCircleOutlined />,
-                            disabled: ['shortlisted', 'rejected', 'rejected_cv', 'rejected_interview'].includes(
-                                record.status
-                            ),
-                            onClick: () => handleShortlist(record.id, record.fullName)
-                        },
-                        {
-                            key: 'reject',
-                            label: t('candidate.reject_candidate'),
-                            icon: <CloseCircleOutlined />,
-                            danger: true,
-                            disabled: ['rejected', 'rejected_cv', 'rejected_interview'].includes(record.status),
-                            onClick: () => handleReject(record.id, record.fullName)
-                        }
-                    ]
+                        });
+                    }
+
+                    if (record.status === 'interview_scheduled') {
+                        items.push(
+                            {
+                                key: 'offer',
+                                label: 'Mời làm việc',
+                                onClick: () => handleChangeStatus(record.id, record.fullName, 'offer')
+                            },
+                            {
+                                key: 'reject_interview',
+                                label: 'Trượt phỏng vấn',
+                                danger: true,
+                                onClick: () => handleChangeStatus(record.id, record.fullName, 'rejected_interview')
+                            }
+                        );
+                    }
+
+                    if (record.status === 'offer') {
+                        items.push(
+                            {
+                                key: 'convert',
+                                label: 'Chuyển thành thực tập sinh',
+                                onClick: () => openConvertModal(record)
+                            },
+                            {
+                                key: 'reject_interview',
+                                label: 'Trượt phỏng vấn',
+                                danger: true,
+                                onClick: () => handleChangeStatus(record.id, record.fullName, 'rejected_interview')
+                            }
+                        );
+                    }
+
+                    return items;
                 };
                 return (
-                    <Dropdown menu={actionMenu} trigger={['click']}>
+                    <Dropdown menu={{ items: buildMenuItems(record) }} trigger={['click']}>
                         <Button type='text' icon={<MoreOutlined />} />
                     </Dropdown>
                 );
@@ -427,7 +437,14 @@ export const CVList = () => {
     });
 
     const dataSource = candidatesData?.hits || candidatesData?.data || [];
+    const BULK_ACTIONS_BY_TAB: Record<string, string[]> = {
+        pending_review: ['shortlisted', 'rejected_cv'],
+        interview_scheduled: ['offer', 'rejected_interview'],
+        offer: ['converted_to_intern', 'rejected_interview']
+    };
 
+    const bulkActions = BULK_ACTIONS_BY_TAB[activeTab] || [];
+    
     return (
         <div style={{ padding: '24px' }}>
             <div
@@ -515,20 +532,11 @@ export const CVList = () => {
                             {t('interview.selected')} {selectedRowKeys.length} {t('common.candidates')}
                         </Text>
                         <span style={{ display: 'flex', gap: 8 }}>
-                            <Button
-                                type='primary'
-                                icon={<CheckCircleOutlined />}
-                                onClick={() => handleBulkAction('shortlisted')}
-                            >
-                                {t('candidate.shortlist_candidate_btn')}
-                            </Button>
-                            <Button
-                                danger
-                                icon={<CloseCircleOutlined />}
-                                onClick={() => handleBulkAction('rejected_cv')}
-                            >
-                                {t('candidate.reject_candidate_btn')}
-                            </Button>
+                            {bulkActions.map((action) => (
+                                <Button key={action} onClick={() => handleBulkAction(action)}>
+                                    {STATUS_TAG[action]?.label ? t(STATUS_TAG[action].label) : action}
+                                </Button>
+                            ))}
                             <Button onClick={() => setSelectedRowKeys([])}>{t('common.cancel')}</Button>
                         </span>
                     </div>

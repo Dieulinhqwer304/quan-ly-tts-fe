@@ -1,7 +1,10 @@
 import { UserOutlined, MailOutlined, TeamOutlined, LockOutlined } from '@ant-design/icons';
-import { Alert, Avatar, Button, Card, Descriptions, Form, Input, Space, Spin, Typography } from 'antd';
+import { Alert, Avatar, Button, Card, Descriptions, Form, Input, Modal, Space, Spin, Typography } from 'antd';
 import { useEffect, useState } from 'react';
-import { changePassword, getProfile } from '../../../services/auth/profile';
+import { changePassword, getProfile, uploadAvatar } from '../../../services/auth/profile';
+import { Upload } from 'antd';
+import type { UploadFile } from 'antd/es/upload/interface';
+import { notify } from '../../../utils/notify';
 
 const { Title, Text } = Typography;
 
@@ -10,6 +13,7 @@ type ProfileData = {
     fullName?: string;
     email?: string;
     role?: string;
+    avatarUrl?: string;
     roles?: Array<{ name?: string; displayName?: string }>;
 };
 
@@ -32,6 +36,12 @@ export default function SettingPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [isChangingPassword, setIsChangingPassword] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
+    const [fileList, setFileList] = useState<UploadFile[]>([]);
+    const [uploading, setUploading] = useState(false);
+
+    const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
+    const [previewImage, setPreviewImage] = useState<string>();
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
     useEffect(() => {
         let mounted = true;
@@ -75,9 +85,30 @@ export default function SettingPage() {
             window.alert('Đổi mật khẩu thành công.');
             form.resetFields();
         } catch {
-            // Http interceptor xử lý hiển thị message lỗi từ backend
+            notify.error('Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại và thử lại.');
         } finally {
             setIsChangingPassword(false);
+        }
+    };
+
+    const handleUploadAvatar = async (file: File) => {
+        if (!profile?.id) return;
+
+        setUploading(true);
+
+        try {
+            const res = await uploadAvatar(profile.id, file);
+
+            setProfile((prev) => ({
+                ...prev!,
+                avatarUrl: res.avatarUrl
+            }));
+
+            notify.success('Cập nhật avatar thành công');
+        } catch {
+            notify.error('Upload avatar thất bại');
+        } finally {
+            setUploading(false);
         }
     };
 
@@ -101,7 +132,13 @@ export default function SettingPage() {
                     ) : (
                         <Space direction='vertical' size={20} style={{ width: '100%' }}>
                             <Space>
-                                <Avatar size={56} icon={<UserOutlined />} />
+                                <Avatar
+                                    size={56}
+                                    src={profile?.avatarUrl}
+                                    icon={<UserOutlined />}
+                                    style={{ cursor: 'pointer' }}
+                                    onClick={() => setIsAvatarModalOpen(true)}
+                                />
                                 <div>
                                     <Text strong style={{ fontSize: 16, display: 'block' }}>
                                         {profile?.fullName || 'Người dùng'}
@@ -135,7 +172,59 @@ export default function SettingPage() {
                         </Space>
                     )}
                 </Card>
+                <Modal
+                    title='Cập nhật avatar'
+                    open={isAvatarModalOpen}
+                    onCancel={() => {
+                        setIsAvatarModalOpen(false);
+                        setPreviewImage(undefined);
+                        setSelectedFile(null);
+                    }}
+                    onOk={async () => {
+                        if (!selectedFile) {
+                            notify.warning('Vui lòng chọn ảnh');
+                            return;
+                        }
 
+                        await handleUploadAvatar(selectedFile);
+                        setIsAvatarModalOpen(false);
+                        setPreviewImage(undefined);
+                        setSelectedFile(null);
+                    }}
+                    confirmLoading={uploading}
+                    okText='Lưu'
+                    cancelText='Hủy'
+                >
+                    <Upload
+                        showUploadList={false}
+                        beforeUpload={(file) => {
+                            const isImage = file.type.startsWith('image/');
+                            if (!isImage) {
+                                notify.error('Chỉ hỗ trợ ảnh');
+                                return Upload.LIST_IGNORE;
+                            }
+
+                            const isLt2M = file.size / 1024 / 1024 < 2;
+                            if (!isLt2M) {
+                                notify.error('Ảnh phải nhỏ hơn 2MB');
+                                return Upload.LIST_IGNORE;
+                            }
+
+                            const preview = URL.createObjectURL(file);
+                            setPreviewImage(preview);
+                            setSelectedFile(file);
+
+                            return false;
+                        }}
+                    >
+                        <Button>Chọn ảnh</Button>
+                    </Upload>
+                    {previewImage && (
+                        <div style={{ textAlign: 'center', marginTop: 16 }}>
+                            <Avatar size={120} src={previewImage} />
+                        </div>
+                    )}
+                </Modal>
                 <Card
                     bordered={false}
                     style={{ borderRadius: 12 }}
@@ -166,9 +255,7 @@ export default function SettingPage() {
                                         if (!value || value !== getFieldValue('currentPassword')) {
                                             return Promise.resolve();
                                         }
-                                        return Promise.reject(
-                                            new Error('Mật khẩu mới phải khác mật khẩu hiện tại.')
-                                        );
+                                        return Promise.reject(new Error('Mật khẩu mới phải khác mật khẩu hiện tại.'));
                                     }
                                 })
                             ]}

@@ -26,6 +26,7 @@ import { http } from '../../../utils/http';
 import { RecruitmentPlan } from '../../../services/Recruitment/recruitmentPlans';
 import { RecruitmentPlanModal } from './components/RecruitmentPlanModal';
 import { notify } from '../../../utils/notify';
+import { mapPlanStatusToUI } from '../../../utils/mapping';
 
 const { Title, Text } = Typography;
 
@@ -53,8 +54,7 @@ export const RecruitmentPlanList = () => {
                 http.get('/recruitment-plans'),
                 http.get('/approvals', {
                     params: {
-                        type: 'Recruitment',
-                        status: 'Adjusting'
+                        type: 'Recruitment'
                     }
                 })
             ]);
@@ -180,9 +180,7 @@ export const RecruitmentPlanList = () => {
 
         if (status === 'rejected') {
             return {
-                items: [
-                    { key: 'view', label: t('common.view') },
-                ].filter(Boolean),
+                items: [{ key: 'view', label: t('common.view') }].filter(Boolean),
                 onClick: (e) => handleMenuClick(e, record)
             };
         }
@@ -258,41 +256,7 @@ export const RecruitmentPlanList = () => {
             dataIndex: 'status',
             key: 'status',
             render: (status) => {
-                const s = String(status || '').toLowerCase();
-
-                let color = 'default';
-                let label = s;
-
-                switch (s) {
-                    case 'draft':
-                        color = 'default';
-                        label = t('recruitment.draft');
-                        break;
-                    case 'pending_approval':
-                    case 'pending':
-                        color = 'warning';
-                        label = t('recruitment.pending_approval');
-                        break;
-                    case 'request_edit':
-                        color = 'orange';
-                        label = t('recruitment.request_edit');
-                        break;
-                    case 'active':
-                        color = 'success';
-                        label = t('internship.active');
-                        break;
-                    case 'closed':
-                        color = 'red';
-                        label = t('recruitment.closed');
-                        break;
-                    case 'rejected':
-                        color = 'red';
-                        label = t('recruitment.reject');
-                        break;
-                    default:
-                        label = s;
-                }
-
+                const { label, color } = mapPlanStatusToUI(status);
                 return <Tag color={color}>{label}</Tag>;
             }
         },

@@ -99,7 +99,7 @@ export const RecruitmentPlanModal = ({
                     ...initialValues,
                     positions: initialValues.jobPositions?.map((jp) => ({
                         title: jp.title,
-                        count: jp.requiredQuantity,
+                        count: jp.count ?? jp.requiredQuantity,
                         department: jp.department || initialValues.department,
                         requirements: jp.requirements
                     })),
@@ -143,7 +143,7 @@ export const RecruitmentPlanModal = ({
                 if (finalStatus === 'draft') {
                     notify.success('Tạo kế hoạch tuyển dụng thành công (Lưu nháp) - Trạng thái: Nháp');
                 } else if (finalStatus === 'pending_approval') {
-                    notify.success('Gửi yêu cầu phê duyệt thành công - Trạng thái: Đang chờ phê duyệt');
+                    notify.success('Gửi yêu cầu phê duyệt thành công');
                 }
             } else {
                 if (finalStatus === 'draft') {
@@ -361,16 +361,15 @@ export const RecruitmentPlanModal = ({
                                                     </Form.Item>
                                                 </Col>
                                             </Row>
-                                            {fields.length > 1 && (
-                                                <Button
-                                                    type='text'
-                                                    danger
-                                                    onClick={() => remove(name)}
-                                                    style={{ position: 'absolute', top: 8, right: 8 }}
-                                                >
-                                                    {t('common.delete')}
-                                                </Button>
-                                            )}
+
+                                            <Button
+                                                type='text'
+                                                danger
+                                                onClick={() => remove(name)}
+                                                style={{ position: 'absolute', top: 8, right: 8 }}
+                                            >
+                                                {t('common.delete')}
+                                            </Button>
                                         </div>
                                     ))}
                                     <Button type='dashed' onClick={() => add()} block icon={<SaveOutlined />}>

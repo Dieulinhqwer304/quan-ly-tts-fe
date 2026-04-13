@@ -44,26 +44,22 @@ export const JobBoardPage = () => {
                 }}
             >
                 <div
-                    style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}
+                    style={{ display: 'flex', alignItems: 'center', marginLeft: '-30px', cursor: 'pointer' }}
                     onClick={() => navigate('/')}
                 >
-                    <div
+                    <img
+                        src='/assets/logo_svtech.png'
+                        alt='logo'
                         style={{
-                            width: 36,
-                            height: 36,
-                            background: '#1E40AF',
-                            borderRadius: '10px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: '#fff'
+                            width: '220px',
+                            height: '220px',
+                            objectFit: 'contain',
+                            marginRight: '12px',
+                            cursor: 'pointer',
+                            flexShrink: 0
                         }}
-                    >
-                        <GlobalOutlined style={{ fontSize: '20px' }} />
-                    </div>
-                    <Title level={4} style={{ margin: 0, color: '#1e293b' }}>
-                        TTS-Learning
-                    </Title>
+                        onClick={() => navigate(RouteConfig.ModuleSelection.path)}
+                    />
                 </div>
                 <Space size='large'>
                     <Button type='text' style={{ fontWeight: 500 }}>
@@ -79,42 +75,57 @@ export const JobBoardPage = () => {
                 {/* Hero Section */}
                 <div
                     style={{
-                        background: 'linear-gradient(135deg, #1E40AF 0%, #0a4da2 100%)',
-                        padding: '80px 24px',
+                        backgroundImage: `url('/assets/hero-section.jpg')`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        backgroundRepeat: 'no-repeat',
+                        padding: '100px 24px',
                         textAlign: 'center',
-                        color: '#fff'
+                        color: '#fff',
+                        position: 'relative'
                     }}
                 >
-                    <div style={{ maxWidth: 800, margin: '0 auto' }}>
+                    {/* Overlay */}
+                    <div
+                        style={{
+                            position: 'absolute',
+                            inset: 0,
+                            background: 'linear-gradient(135deg, rgba(30,64,175,0.85), rgba(13,148,136,0.7))'
+                        }}
+                    />
+
+                    {/* Content */}
+                    <div
+                        style={{
+                            maxWidth: 850,
+                            margin: '0 auto',
+                            position: 'relative',
+                            zIndex: 1
+                        }}
+                    >
                         <Title
                             level={1}
-                            style={{ color: '#fff', fontSize: '42px', fontWeight: 800, marginBottom: '16px' }}
+                            style={{
+                                color: '#fff',
+                                fontSize: '39px',
+                                fontWeight: 500,
+                                marginBottom: '16px'
+                            }}
                         >
-                            Khởi đầu sự nghiệp của bạn tại đây
+                            ĐỒNG HÀNH CÙNG SVTECH <br /> LÀM VUI, SỐNG CHẤT, PHÁT TRIỂN TOÀN DIỆN
                         </Title>
-                        <Paragraph style={{ color: 'rgba(255,255,255,0.9)', fontSize: '18px', marginBottom: '40px' }}>
+
+                        <Paragraph
+                            style={{
+                                color: 'rgba(255,255,255,0.9)',
+                                fontSize: '18px',
+                                marginBottom: '40px'
+                            }}
+                        >
                             Khám phá hàng loạt cơ hội thực tập và học tập tại các doanh nghiệp hàng đầu.
                         </Paragraph>
 
-                        <Card
-                            bordered={false}
-                            style={{
-                                maxWidth: 700,
-                                margin: '0 auto',
-                                borderRadius: '16px',
-                                boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
-                                padding: '4px'
-                            }}
-                        >
-                            <Input
-                                placeholder='Tìm kiếm vị trí, ngôn ngữ, hoặc kỹ năng...'
-                                prefix={<SearchOutlined style={{ color: '#94a3b8', fontSize: '20px' }} />}
-                                size='large'
-                                style={{ border: 'none', borderRadius: '12px' }}
-                                onChange={(e) => setSearchText(e.target.value)}
-                                onPressEnter={(e: any) => setSearchText(e.target.value)}
-                            />
-                        </Card>
+                        {/* Search Box */}
                     </div>
                 </div>
 
@@ -123,20 +134,41 @@ export const JobBoardPage = () => {
                     <div
                         style={{
                             display: 'flex',
-                            justifyContent: 'space-between',
                             alignItems: 'center',
-                            marginBottom: '32px'
+                            justifyContent: 'space-between',
+                            gap: '16px',
+                            marginBottom: '32px',
+                            flexWrap: 'wrap'
                         }}
                     >
-                        <Title level={3} style={{ margin: 0 }}>
+                        {/* LEFT: Title */}
+                        <Title level={3} style={{ margin: 0, flexShrink: 0 }}>
                             Vị trí đang tuyển ({jobs.length})
                         </Title>
-                        <Space>
+
+                        {/* CENTER: Search */}
+                        <Input
+                            placeholder='Tìm kiếm vị trí, ngôn ngữ, hoặc kỹ năng...'
+                            prefix={<SearchOutlined style={{ color: '#94a3b8', fontSize: '18px' }} />}
+                            size='large'
+                            style={{
+                                flex: 1,
+                                marginLeft:'-200px',
+                                maxWidth: '400px',
+                                marginTop:'5px',
+                                borderRadius: '12px',
+                                height: '44px'
+                            }}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            onPressEnter={(e: any) => setSearchText(e.target.value)}
+                        />
+
+                        {/* RIGHT: Sort */}
+                        <Space style={{ flexShrink: 0 }}>
                             <Text type='secondary'>Sắp xếp theo:</Text>
                             <Select
                                 defaultValue='newest'
                                 style={{ width: 140 }}
-                                bordered={false}
                                 options={[
                                     { value: 'newest', label: 'Mới nhất' },
                                     { value: 'salary', label: 'Lương cao' }
@@ -227,7 +259,8 @@ export const JobBoardPage = () => {
                                                     fontSize: '13px'
                                                 }}
                                             >
-                                                <FieldTimeOutlined /> Cần {job.required || job.requiredQuantity || 0} vị trí
+                                                <FieldTimeOutlined /> Cần {job.required || job.requiredQuantity || 0} vị
+                                                trí
                                             </div>
                                         </Space>
 
@@ -249,7 +282,8 @@ export const JobBoardPage = () => {
                                             }}
                                         >
                                             <Text style={{ color: '#1E40AF', fontWeight: 600 }}>
-                                                {job.filled || job.filledQuantity || 0} / {job.required || job.requiredQuantity || 0} suất đã nhận
+                                                {job.filled || job.filledQuantity || 0} /{' '}
+                                                {job.required || job.requiredQuantity || 0} suất đã nhận
                                             </Text>
                                             <Button type='primary' shape='round' icon={<ArrowRightOutlined />}>
                                                 Chi tiết
@@ -269,9 +303,6 @@ export const JobBoardPage = () => {
                 style={{ textAlign: 'center', background: '#fff', borderTop: '1px solid #f1f5f9', padding: '40px 0' }}
             >
                 <div style={{ marginBottom: '16px' }}>
-                    <Title level={4} style={{ margin: 0 }}>
-                        TTS-Learning
-                    </Title>
                     <Text type='secondary'>Nền tảng kết nối đào tạo thực tập sinh hàng đầu</Text>
                 </div>
                 <Text type='secondary'>©2025 Created by InternFlow Team</Text>

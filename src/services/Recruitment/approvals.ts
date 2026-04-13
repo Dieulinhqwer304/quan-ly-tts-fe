@@ -53,6 +53,7 @@ export interface Approval {
     updatedAt: string;
     notes?: string;
     details?: ApprovalDetails | null;
+    planStatus?: string;
 }
 
 export interface GetApprovalsParams {

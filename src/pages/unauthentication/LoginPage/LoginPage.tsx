@@ -50,22 +50,22 @@ export const LoginPage = () => {
     };
 
     const inputStyle = {
-        height: '70px',
-        borderRadius: '16px',
+        height: '48px',
+        borderRadius: '12px',
         background: '#f9fafb',
         border: '1px solid #e5e7eb',
-        fontSize: '20px'
+        fontSize: '16px'
     };
 
     const buttonStyle = {
-        height: '70px',
-        borderRadius: '18px',
+        height: '48px',
+        borderRadius: '14px',
         background: 'linear-gradient(135deg, #2f3f75, #4c6ef5)',
         color: '#fff',
-        fontWeight: 700,
-        fontSize: '20px',
-        marginTop: '30px',
-        boxShadow: '0 15px 30px rgba(76,110,245,0.4)',
+        fontWeight: 600,
+        fontSize: '16px',
+        marginTop: '20px',
+        boxShadow: '0 10px 25px rgba(76,110,245,0.3)',
         border: 'none'
     };
     return (
@@ -74,7 +74,7 @@ export const LoginPage = () => {
                 minHeight: '100vh',
                 backgroundImage: `url('public/assets/background.png')`,
                 backgroundSize: 'cover',
-                backgroundPosition: 'center',
+                objectFit: 'cover',
                 display: 'flex'
             }}
         >
@@ -87,16 +87,17 @@ export const LoginPage = () => {
                     width: '40%',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center'
+                    justifyContent: 'center',
+                    padding: '20px 0'
                 }}
             >
                 <div
                     style={{
+                        maxWidth: '520px',
                         width: '100%',
-                        maxWidth: '55vw',
                         background: 'rgba(255,255,255,0.95)',
                         borderRadius: '36px',
-                        padding: '90px 70px',
+                        padding: '40px 36px',
                         boxShadow: '0 40px 100px rgba(0,0,0,0.25)',
                         backdropFilter: 'blur(14px)'
                     }}
@@ -104,10 +105,10 @@ export const LoginPage = () => {
                     <Title
                         level={2}
                         style={{
-                            marginBottom: '55px',
-                            fontWeight: 800,
+                            marginBottom: '28px',
+                            fontWeight: 700,
                             color: '#1e293b',
-                            fontSize: '42px'
+                            fontSize: '28px'
                         }}
                     >
                         Chào mừng quay lại
@@ -178,13 +179,13 @@ export const LoginPage = () => {
                                 background: '#eef2ff',
                                 border: '1px solid #c7d2fe',
                                 borderRadius: '14px',
-                                padding: '18px 22px',
-                                marginTop: '20px',
-                                fontSize: '17px',
                                 color: '#3730a3',
                                 fontWeight: 600,
                                 display: 'flex',
-                                alignItems: 'center'
+                                alignItems: 'center',
+                                padding: '12px 14px',
+                                fontSize: '14px',
+                                marginTop: '12px'
                             }}
                         >
                             <LockOutlined style={{ fontSize: '20px', marginRight: '10px' }} />

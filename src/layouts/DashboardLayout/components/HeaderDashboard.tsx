@@ -62,6 +62,7 @@ export const HeaderDashboard = ({ collapsed, toggleCollapsed, isMobile, isLaptop
     const [showModal, setShowModal] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [currentRoles, setCurrentRoles] = useState<string[]>([]);
+    const [profile, setProfile] = useState<ProfileWithLegacyRole | null>(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -78,6 +79,7 @@ export const HeaderDashboard = ({ collapsed, toggleCollapsed, isMobile, isLaptop
 
                 if (isMounted) {
                     setCurrentRoles(roles);
+                    setProfile(profileData);
                 }
             } catch {
                 if (isMounted) {
@@ -208,7 +210,7 @@ export const HeaderDashboard = ({ collapsed, toggleCollapsed, isMobile, isLaptop
                     }}
                 />
 
-                <Input
+                {/* <Input
                     prefix={<SearchOutlined style={{ color: '#94A3B8' }} />}
                     placeholder='Tìm kiếm...'
                     variant='borderless'
@@ -219,32 +221,34 @@ export const HeaderDashboard = ({ collapsed, toggleCollapsed, isMobile, isLaptop
                         padding: '6px 12px'
                     }}
                     className='hidden md:flex'
-                />
+                /> */}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '10px' : '16px' }}>
                 <Button type='text' shape='circle' icon={<QuestionCircleOutlined />} style={{ color: '#64748B' }} />
 
-                <Popover content={notificationContent} trigger='click' placement='bottomRight' arrow={false}>
+                {/* <Popover content={notificationContent} trigger='click' placement='bottomRight' arrow={false}>
                     <Badge count={1} dot offset={[-4, 4]}>
                         <Button type='text' shape='circle' icon={<BellOutlined />} style={{ color: '#64748B' }} />
                     </Badge>
-                </Popover>
+                </Popover> */}
 
                 {!isMobile && <div style={{ width: '1px', height: '24px', background: '#E2E8F0' }}></div>}
 
                 <Dropdown menu={{ items: userMenuItems }} trigger={['click']} placement='bottomRight' arrow>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                         <Avatar
+                            size='default'
+                            src={profile?.avatarUrl}
+                            icon={<UserOutlined />}
                             style={{
                                 backgroundColor: token.colorPrimary,
-                                verticalAlign: 'middle',
                                 cursor: 'pointer'
                             }}
-                            size='default'
-                            icon={<UserOutlined />}
                         />
-                        {!isMobile && <span style={{ fontWeight: 500, color: '#1E293B' }}>{toDisplayRole(currentRoles)}</span>}
+                        {!isMobile && (
+                            <span style={{ fontWeight: 500, color: '#1E293B' }}>{toDisplayRole(currentRoles)}</span>
+                        )}
                     </div>
                 </Dropdown>
 

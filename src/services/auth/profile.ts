@@ -24,6 +24,19 @@ export const getProfile = async (): Promise<ResponseDetailSuccess<UserProfile>> 
     return result;
 };
 
+export const uploadAvatar = async (userId: string, file: File): Promise<{ avatarUrl: string }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const result = await http.post(`/users/${userId}/avatar`, formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data'
+        }
+    });
+
+    return result;
+};
+
 export const updateProfile = async (data: Partial<UserProfile>): Promise<ResponseDetailSuccess<UserProfile>> => {
     const result = await http.patch<ResponseDetailSuccess<UserProfile>>('/auth/profile', data);
     return result;
@@ -34,7 +47,9 @@ export const register = async (data: any): Promise<ResponseDetailSuccess<UserPro
     return result;
 };
 
-export const changePassword = async (payload: ChangePasswordPayload): Promise<ResponseDetailSuccess<{ message: string }>> => {
+export const changePassword = async (
+    payload: ChangePasswordPayload
+): Promise<ResponseDetailSuccess<{ message: string }>> => {
     const result = await http.patch<ResponseDetailSuccess<{ message: string }>>('/auth/change-password', payload);
     return result;
 };
