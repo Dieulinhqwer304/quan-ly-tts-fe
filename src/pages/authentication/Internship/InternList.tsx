@@ -38,6 +38,12 @@ const normalizeInternStatus = (status?: string): 'active' | 'completed' | 'termi
     return '';
 };
 
+const getMentorEvaluationPath = (internId: string, phase: 'Probation' | 'Mid-term' | 'Final') =>
+    `${RouteConfig.MentorEvaluation.getPath(internId)}?phase=${encodeURIComponent(phase)}`;
+
+const hasCompletedEvaluation = (evaluations: any[] = [], phase: 'Probation' | 'Mid-term' | 'Final') =>
+    evaluations.some((evaluation) => evaluation?.type === phase && evaluation?.status === 'completed');
+
 export const InternList = () => {
     // ... (rest of the component)
     const { t } = useTranslation();
@@ -111,7 +117,9 @@ export const InternList = () => {
     };
 
     const isRecruitmentInternPage = location.pathname.startsWith('/recruitment/interns');
-    const canManageInterns = currentRole === 'admin' || currentRole === 'super_admin' || currentRole === 'hr';
+    const isTrainingInternPage = location.pathname.startsWith(RouteConfig.TrainingInternList.path);
+    const isTrainingModulePage = location.pathname.startsWith('/training');
+    const canManageInterns = currentRole === 'admin' || currentRole === 'super_admin';
     const canMentorScopedEdit =
         location.pathname.startsWith(RouteConfig.TrainingInternList.path) && currentRole === 'mentor';
     const canEditInterns = canManageInterns || canMentorScopedEdit;
@@ -159,7 +167,7 @@ export const InternList = () => {
                     </Title>
                 </div>
                 <Space>
-                    {canManageInterns && (
+                    {canManageInterns && isRecruitmentInternPage && (
                         <Button icon={<PlusOutlined />} type='primary' onClick={handleCreate}>
                             {t('internship.add_intern')}
                         </Button>
@@ -171,7 +179,11 @@ export const InternList = () => {
             <Card bordered={false} style={{ borderRadius: '12px' }}>
                 <div style={{ marginBottom: '16px', display: 'flex', gap: '12px' }}>
                     <Input
-                        placeholder={t('internship.search_placeholder')}
+                        placeholder={
+                            isTrainingModulePage
+                                ? t('internship.search_placeholder_training')
+                                : t('internship.search_placeholder')
+                        }
                         prefix={<SearchOutlined />}
                         style={{ width: 350 }}
                         value={searchText}
@@ -247,17 +259,20 @@ export const InternList = () => {
                                   }
                                 : null,
                             {
-                                title: t('internship.track_mentor'),
+                                title: isTrainingModulePage ? t('internship.mentor_column') : t('internship.track_mentor'),
                                 key: 'track',
-                                render: (_: any, record: any) => (
-                                    <div>
-                                        <Tag color='purple'>{record.track}</Tag>
-                                        <div style={{ marginTop: '4px', fontSize: '12px' }}>
-                                            <Text type='secondary'>Mentor: </Text>
-                                            <Text strong>{record.mentor?.fullName || 'TBD'}</Text>
+                                render: (_: any, record: any) =>
+                                    isTrainingModulePage ? (
+                                        <Text strong>{record.mentor?.fullName || 'TBD'}</Text>
+                                    ) : (
+                                        <div>
+                                            <Tag color='purple'>{record.track}</Tag>
+                                            <div style={{ marginTop: '4px', fontSize: '12px' }}>
+                                                <Text type='secondary'>Mentor: </Text>
+                                                <Text strong>{record.mentor?.fullName || 'TBD'}</Text>
+                                            </div>
                                         </div>
-                                    </div>
-                                )
+                                    )
                             },
                             !isMentorView
                                 ? {
@@ -277,7 +292,7 @@ export const InternList = () => {
                                 : null,
                             isMentorView
                                 ? {
-                                      title: 'Giai đoạn 1',
+                                      title: 'Giai đoạn đào tạo',
                                       key: 'eval_phase1',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Probation');
@@ -285,7 +300,7 @@ export const InternList = () => {
                                               return (
                                                   <div
                                                       onClick={() =>
-                                                          navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                          navigate(getMentorEvaluationPath(record.id, 'Probation'))
                                                       }
                                                       style={{ cursor: 'pointer' }}
                                                   >
@@ -304,7 +319,7 @@ export const InternList = () => {
                                                   size='small'
                                                   type='dashed'
                                                   onClick={() =>
-                                                      navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                      navigate(getMentorEvaluationPath(record.id, 'Probation'))
                                                   }
                                               >
                                                   Đánh giá
@@ -315,15 +330,15 @@ export const InternList = () => {
                                 : null,
                             isMentorView
                                 ? {
-                                      title: 'Giai đoạn 2',
+                                      title: 'Giai đoạn tham gia dự án',
                                       key: 'eval_phase2',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Mid-term');
-                                          if (e?.overallScore != null) {
+                                          if (e?.status === 'completed' && e?.overallScore != null) {
                                               return (
                                                   <div
                                                       onClick={() =>
-                                                          navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                          navigate(getMentorEvaluationPath(record.id, 'Mid-term'))
                                                       }
                                                       style={{ cursor: 'pointer' }}
                                                   >
@@ -342,7 +357,7 @@ export const InternList = () => {
                                                   size='small'
                                                   type='dashed'
                                                   onClick={() =>
-                                                      navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                      navigate(getMentorEvaluationPath(record.id, 'Mid-term'))
                                                   }
                                               >
                                                   Đánh giá
@@ -356,12 +371,15 @@ export const InternList = () => {
                                       title: 'Giai đoạn cuối',
                                       key: 'eval_final',
                                       render: (_: any, record: any) => {
+                                          const canEvaluateFinal =
+                                              hasCompletedEvaluation(record.evaluations, 'Probation') &&
+                                              hasCompletedEvaluation(record.evaluations, 'Mid-term');
                                           const e = record.evaluations?.find((x: any) => x.type === 'Final');
-                                          if (e?.overallScore != null) {
+                                          if (e?.status === 'completed' && e?.overallScore != null) {
                                               return (
                                                   <div
                                                       onClick={() =>
-                                                          navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                          navigate(getMentorEvaluationPath(record.id, 'Final'))
                                                       }
                                                       style={{ cursor: 'pointer' }}
                                                   >
@@ -376,15 +394,26 @@ export const InternList = () => {
                                               );
                                           }
                                           return (
-                                              <Button
-                                                  size='small'
-                                                  type='dashed'
-                                                  onClick={() =>
-                                                      navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                              <Tooltip
+                                                  title={
+                                                      canEvaluateFinal
+                                                          ? undefined
+                                                          : 'Cần hoàn tất giai đoạn đào tạo và giai đoạn tham gia dự án trước'
                                                   }
                                               >
-                                                  Đánh giá
-                                              </Button>
+                                                  <span>
+                                                      <Button
+                                                          size='small'
+                                                          type='dashed'
+                                                          disabled={!canEvaluateFinal}
+                                                          onClick={() =>
+                                                              navigate(getMentorEvaluationPath(record.id, 'Final'))
+                                                          }
+                                                      >
+                                                          Đánh giá
+                                                      </Button>
+                                                  </span>
+                                              </Tooltip>
                                           );
                                       }
                                   }
@@ -419,43 +448,45 @@ export const InternList = () => {
                                       }
                                   }
                                 : null,
-                            {
-                                title: t('common.actions'),
-                                key: 'action',
-                                width: 100,
-                                fixed: 'right',
-                                render: (_: any, record: any) => (
-                                    <Space>
-                                        <Tooltip title={t('common.view')}>
-                                            <Button
-                                                type='text'
-                                                icon={<EyeOutlined />}
-                                                onClick={() => handleView(record)}
-                                            />
-                                        </Tooltip>
-                                        {isMentorView && (
-                                            <Tooltip title={t('menu.evaluations')}>
-                                                <Button
-                                                    type='text'
-                                                    icon={<StarOutlined style={{ color: '#F59E0B' }} />}
-                                                    onClick={() =>
-                                                        navigate(RouteConfig.MentorEvaluation.getPath(record.id))
-                                                    }
-                                                />
-                                            </Tooltip>
-                                        )}
-                                        {canEditInterns && (
-                                            <Tooltip title={t('common.edit')}>
-                                                <Button
-                                                    type='text'
-                                                    icon={<EditOutlined />}
-                                                    onClick={() => handleEdit(record)}
-                                                />
-                                            </Tooltip>
-                                        )}
-                                    </Space>
-                                )
-                            }
+                            !isMentorView
+                                ? {
+                                      title: t('common.actions'),
+                                      key: 'action',
+                                      width: 100,
+                                      fixed: 'right',
+                                      render: (_: any, record: any) => (
+                                          <Space>
+                                              <Tooltip title={t('common.view')}>
+                                                  <Button
+                                                      type='text'
+                                                      icon={<EyeOutlined />}
+                                                      onClick={() => handleView(record)}
+                                                  />
+                                              </Tooltip>
+                                              {isMentorView && (
+                                                  <Tooltip title={t('menu.evaluations')}>
+                                                      <Button
+                                                          type='text'
+                                                          icon={<StarOutlined style={{ color: '#F59E0B' }} />}
+                                                          onClick={() =>
+                                                              navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                          }
+                                                      />
+                                                  </Tooltip>
+                                              )}
+                                              {canEditInterns && (
+                                                  <Tooltip title={t('common.edit')}>
+                                                      <Button
+                                                          type='text'
+                                                          icon={<EditOutlined />}
+                                                          onClick={() => handleEdit(record)}
+                                                      />
+                                                  </Tooltip>
+                                              )}
+                                          </Space>
+                                      )
+                                  }
+                                : null
                         ].filter(Boolean) as any[]
                     }
                     dataSource={filteredDataSource}
@@ -480,6 +511,7 @@ export const InternList = () => {
                 initialValues={editingIntern}
                 viewOnly={isViewOnly}
                 hideLearningPathSelection={isRecruitmentInternPage}
+                hideTrackField={isTrainingInternPage}
                 mentorScopedEdit={canMentorScopedEdit}
             />
         </div>

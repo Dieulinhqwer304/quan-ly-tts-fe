@@ -61,15 +61,16 @@ export const MentorTaskManagement = () => {
     const [isRevisionModalOpen, setIsRevisionModalOpen] = useState(false);
     const [taskDetail, setTaskDetail] = useState<Task | null>(null);
     const [revisionTask, setRevisionTask] = useState<Task | null>(null);
-    const [revisionRequest, setRevisionRequest] = useState('');
     const [assignmentFileList, setAssignmentFileList] = useState<UploadFile[]>([]);
     const [form] = Form.useForm();
+    const [revisionForm] = Form.useForm();
 
     const [tasksData, setTasksData] = useState<any>(null);
     const [internsData, setInternsData] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
     const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+    const revisionRequest = Form.useWatch('revisionRequest', revisionForm) || '';
 
     const internRecords = internsData?.hits || internsData?.data || [];
 
@@ -197,31 +198,40 @@ export const MentorTaskManagement = () => {
 
     const openRevisionModal = (task: Task) => {
         setRevisionTask(task);
-        setRevisionRequest(task.revisionRequest || '');
+        revisionForm.setFieldsValue({ revisionRequest: task.revisionRequest || '' });
         setIsRevisionModalOpen(true);
     };
 
     const handleSubmitRevisionRequest = async () => {
-        if (!revisionTask?.id || !revisionRequest.trim()) return;
+        if (!revisionTask?.id) return;
 
-        setIsProcessing(true);
         try {
+            const values = await revisionForm.validateFields();
+            const normalizedRevisionRequest = String(values.revisionRequest || '').trim();
+
+            if (!normalizedRevisionRequest) {
+                return;
+            }
+
+            setIsProcessing(true);
             await http.patch(`/tasks/${revisionTask.id}`, {
                 status: 'need_rework',
-                revisionRequest: revisionRequest.trim(),
+                revisionRequest: normalizedRevisionRequest,
             });
             messageApi.success(t('common.success'));
             setIsRevisionModalOpen(false);
             setRevisionTask(null);
-            setRevisionRequest('');
+            revisionForm.resetFields();
             await fetchTasks();
 
             if (taskDetail?.id === revisionTask.id) {
                 const detail = await http.get<Task>(`/tasks/${revisionTask.id}`);
                 setTaskDetail(detail);
             }
-        } catch {
-            messageApi.error(t('common.error'));
+        } catch (error: any) {
+            if (!error?.errorFields) {
+                messageApi.error(t('common.error'));
+            }
         } finally {
             setIsProcessing(false);
         }
@@ -634,7 +644,7 @@ export const MentorTaskManagement = () => {
                 onCancel={() => {
                     setIsRevisionModalOpen(false);
                     setRevisionTask(null);
-                    setRevisionRequest('');
+                    revisionForm.resetFields();
                 }}
                 onOk={handleSubmitRevisionRequest}
                 okText={t('task_mgmt.send_revision_request')}
@@ -642,15 +652,19 @@ export const MentorTaskManagement = () => {
                 okButtonProps={{ disabled: !revisionRequest.trim() }}
                 destroyOnClose
             >
-                <Space direction='vertical' style={{ width: '100%', marginTop: '16px' }} size={12}>
-                    <Text strong>{revisionTask?.title}</Text>
-                    <Input.TextArea
-                        rows={4}
-                        value={revisionRequest}
-                        onChange={(event) => setRevisionRequest(event.target.value)}
-                        placeholder={t('task_mgmt.revision_request_placeholder')}
-                    />
-                </Space>
+                <Form form={revisionForm} layout='vertical'>
+                    <Space direction='vertical' style={{ width: '100%', marginTop: '16px' }} size={12}>
+                        <Text strong>{revisionTask?.title}</Text>
+                        <Form.Item
+                            label={t('task_mgmt.revision_request')}
+                            name='revisionRequest'
+                            rules={[{ required: true, whitespace: true, message: t('common.required_field') }]}
+                            style={{ marginBottom: 0, width: '100%' }}
+                        >
+                            <Input.TextArea rows={4} placeholder={t('task_mgmt.revision_request_placeholder')} />
+                        </Form.Item>
+                    </Space>
+                </Form>
             </Modal>
         </div>
     );

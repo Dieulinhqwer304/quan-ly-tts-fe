@@ -46,14 +46,14 @@ const DEFAULT_FORM_VALUES = {
 const PHASE_CONFIG = [
     {
         key: 'Probation',
-        label: 'Giai đoạn 1 – Thử việc',
+        label: 'Giai đoạn đào tạo',
         color: '#1E40AF',
         bg: '#EFF6FF',
         icon: <ClockCircleOutlined />
     },
     {
         key: 'Mid-term',
-        label: 'Giai đoạn 2 – Dự án',
+        label: 'Giai đoạn tham gia dự án',
         color: '#059669',
         bg: '#ECFDF5',
         icon: <TeamOutlined />

@@ -125,7 +125,31 @@ interface LearningPathItem {
   title: string;
   track: string;
   description?: string;
+  modules?: LearningModuleItem[];
+  moduleCount?: number;
 }
+
+const MOJIBAKE_PATTERN = /(?:Ã.|áº|á»|Ä.|Â|â€|Æ.)/;
+
+const repairMojibakeLabel = (label: string): string => {
+  const normalizedLabel = label.trim();
+
+  if (!normalizedLabel || !MOJIBAKE_PATTERN.test(normalizedLabel)) {
+    return normalizedLabel;
+  }
+
+  try {
+    const latin1Bytes = Uint8Array.from(Array.from(normalizedLabel, (char) => char.charCodeAt(0) & 0xff));
+    const decodedLabel = new TextDecoder('utf-8').decode(latin1Bytes).trim();
+
+    return decodedLabel || normalizedLabel;
+  } catch {
+    return normalizedLabel;
+  }
+};
+
+const getTrainingDisplayFileLabel = (resourceUrl?: string, fallbackLabel = 'Tài liệu'): string =>
+  repairMojibakeLabel(getCompactFileLabel(resourceUrl, fallbackLabel));
 
 export const MentorLearningPath = () => {
   const [paths, setPaths] = useState<LearningPathItem[]>([]);
@@ -337,9 +361,42 @@ export const MentorLearningPath = () => {
     setPathEditModalOpen(true);
   };
 
-  const removePath = async (pathId: string) => {
+  const getPathModuleCount = (path: LearningPathItem) => {
+    if (path.id === selectedPathId) {
+      return modules.length;
+    }
+
+    if (typeof path.moduleCount === 'number') {
+      return path.moduleCount;
+    }
+
+    if (Array.isArray(path.modules)) {
+      return path.modules.length;
+    }
+
+    return null;
+  };
+
+  const removePath = async (path: LearningPathItem) => {
+    let moduleCount = getPathModuleCount(path);
+
+    if (moduleCount === null) {
+      try {
+        const detail = await http.get<any>(`/learning-paths/${path.id}`);
+        moduleCount = Array.isArray(detail?.modules) ? detail.modules.length : 0;
+      } catch {
+        message.error('Không thể kiểm tra dữ liệu lộ trình đào tạo');
+        return;
+      }
+    }
+
+    if (moduleCount > 0) {
+      message.warning('Không thể xóa lộ trình đào tạo khi vẫn còn học phần bên trong');
+      return;
+    }
+
     try {
-      await http.delete(`/learning-paths/${pathId}`);
+      await http.delete(`/learning-paths/${path.id}`);
       message.success('Đã xóa lộ trình đào tạo');
       await loadPaths();
     } catch {
@@ -381,9 +438,14 @@ export const MentorLearningPath = () => {
     }
   };
 
-  const removeModule = async (moduleId: string) => {
+  const removeModule = async (module: LearningModuleItem) => {
+    if ((module.contents?.length || 0) > 0) {
+      message.warning('Không thể xóa học phần khi vẫn còn bài giảng bên trong');
+      return;
+    }
+
     try {
-      await http.delete(`/modules/${moduleId}`);
+      await http.delete(`/modules/${module.id}`);
       message.success('Đã xóa học phần');
       await loadPathDetail(selectedPathId);
     } catch {
@@ -439,6 +501,10 @@ export const MentorLearningPath = () => {
     setDocumentFileList([]);
     setExistingDocumentUrls(Array.isArray(content.metadata?.documentUrls) ? content.metadata.documentUrls : []);
     setContentModalOpen(true);
+  };
+
+  const removeExistingDocument = (targetIndex: number) => {
+    setExistingDocumentUrls((currentUrls) => currentUrls.filter((_, index) => index !== targetIndex));
   };
 
   const uploadDocumentFile = async (file: File): Promise<string> => {
@@ -501,8 +567,8 @@ export const MentorLearningPath = () => {
         moduleId: selectedModuleId,
         type: 'video',
         title: values.title,
-        contentUrl: values.contentUrl,
-        assessmentFileUrl: values.assessmentFileUrl,
+        contentUrl: values.contentUrl?.trim() || undefined,
+        assessmentFileUrl: values.assessmentFileUrl?.trim() || undefined,
         documentUrls,
       };
 
@@ -614,20 +680,33 @@ export const MentorLearningPath = () => {
             }}
             style={{ paddingInline: 6 }}
           />
-          <Popconfirm
-            title='Xóa lộ trình này?'
-            okText='Xóa'
-            cancelText='Hủy'
-            onConfirm={() => removePath(record.id)}
-          >
+          {(getPathModuleCount(record) || 0) > 0 ? (
             <Button
               danger
               type='text'
               icon={<DeleteOutlined />}
-              onClick={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                message.warning('Không thể xóa lộ trình đào tạo khi vẫn còn học phần bên trong');
+              }}
               style={{ paddingInline: 6 }}
             />
-          </Popconfirm>
+          ) : (
+            <Popconfirm
+              title='Xóa lộ trình này?'
+              okText='Xóa'
+              cancelText='Hủy'
+              onConfirm={() => removePath(record)}
+            >
+              <Button
+                danger
+                type='text'
+                icon={<DeleteOutlined />}
+                onClick={(event) => event.stopPropagation()}
+                style={{ paddingInline: 6 }}
+              />
+            </Popconfirm>
+          )}
         </Space>
       ),
     },
@@ -727,15 +806,34 @@ export const MentorLearningPath = () => {
                     }}
                     actions={[
                       <Button type='text' icon={<EditOutlined />} onClick={() => openEditModule(module)} style={{ paddingInline: 6 }} />,
-                      <Popconfirm
-                        title='Xóa học phần này?'
-                        description='Dữ liệu bài giảng trong học phần có thể bị ảnh hưởng.'
-                        okText='Xóa'
-                        cancelText='Hủy'
-                        onConfirm={() => removeModule(module.id)}
-                      >
-                        <Button danger type='text' icon={<DeleteOutlined />} style={{ paddingInline: 6 }} />
-                      </Popconfirm>,
+                      (module.contents?.length || 0) > 0 ? (
+                        <Button
+                          danger
+                          type='text'
+                          icon={<DeleteOutlined />}
+                          style={{ paddingInline: 6 }}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            message.warning('Không thể xóa học phần khi vẫn còn bài giảng bên trong');
+                          }}
+                        />
+                      ) : (
+                        <Popconfirm
+                          title='Xóa học phần này?'
+                          description='Dữ liệu bài giảng trong học phần có thể bị ảnh hưởng.'
+                          okText='Xóa'
+                          cancelText='Hủy'
+                          onConfirm={() => removeModule(module)}
+                        >
+                          <Button
+                            danger
+                            type='text'
+                            icon={<DeleteOutlined />}
+                            style={{ paddingInline: 6 }}
+                            onClick={(event) => event.stopPropagation()}
+                          />
+                        </Popconfirm>
+                      ),
                     ]}
                   >
                     <List.Item.Meta title={`#${module.orderIndex} - ${module.title}`} description={module.description || 'Không có mô tả'} />
@@ -790,7 +888,7 @@ export const MentorLearningPath = () => {
                                   Tài liệu đính kèm:{' '}
                                   {content.metadata.documentUrls
                                     .slice(0, 2)
-                                    .map((url) => getCompactFileLabel(url))
+                                    .map((url) => getTrainingDisplayFileLabel(url))
                                     .join(', ')}
                                   {content.metadata.documentUrls.length > 2 ? ` +${content.metadata.documentUrls.length - 2} file` : ''}
                                 </Text>
@@ -824,7 +922,7 @@ export const MentorLearningPath = () => {
                             icon={<DownloadOutlined />}
                             onClick={() => window.open(selectedModuleFinalTest.materialFile?.url || '', '_blank', 'noopener,noreferrer')}
                           >
-                            {getCompactFileLabel(
+                            {getTrainingDisplayFileLabel(
                               selectedModuleFinalTest.materialFile.originalName || selectedModuleFinalTest.materialFile.fileName,
                               'download',
                             )}
@@ -857,7 +955,7 @@ export const MentorLearningPath = () => {
         onOk={savePathMetadata}
         confirmLoading={isSavingPath}
         destroyOnClose={false}
-        okText='Lưu thông tin lộ trình'
+        okText='OK'
         cancelText='Hủy'
       >
         <Form form={pathForm} layout='vertical'>
@@ -880,6 +978,8 @@ export const MentorLearningPath = () => {
         onOk={submitCreatePath}
         confirmLoading={isCreatingPath}
         destroyOnClose
+        okText='OK'
+        cancelText='Hủy'
       >
         <Form form={createPathForm} layout='vertical'>
           <Form.Item label='Tên lộ trình' name='title' rules={[{ required: true, message: 'Bắt buộc' }]}>
@@ -897,6 +997,8 @@ export const MentorLearningPath = () => {
         onCancel={() => setModuleModalOpen(false)}
         onOk={submitModule}
         destroyOnClose
+        okText='OK'
+        cancelText='Hủy'
       >
         <Form form={moduleForm} layout='vertical'>
           <Form.Item label='Tên học phần' name='title' rules={[{ required: true, message: 'Bắt buộc' }]}>
@@ -917,18 +1019,67 @@ export const MentorLearningPath = () => {
         onCancel={() => setContentModalOpen(false)}
         onOk={submitContent}
         destroyOnClose
+        okText='OK'
+        cancelText='Hủy'
       >
         <Form form={contentForm} layout='vertical'>
           <Form.Item label='Tên bài giảng' name='title' rules={[{ required: true, message: 'Bắt buộc' }]}>
             <Input />
           </Form.Item>
-          <Form.Item label='URL link vid' name='contentUrl' rules={[{ required: true, message: 'Bắt buộc' }]}>
+          <Form.Item label='Link video' name='contentUrl'>
             <Input />
           </Form.Item>
           <Form.Item label='Upload tài liệu'>
             <Upload multiple fileList={documentFileList} beforeUpload={() => false} onChange={({ fileList }) => setDocumentFileList(fileList)}>
               <Button>Chọn tài liệu</Button>
             </Upload>
+            {existingDocumentUrls.length > 0 ? (
+              <Space direction='vertical' size={4} style={{ display: 'flex', marginTop: 8 }}>
+                <Text type='secondary'>Tài liệu hiện tại:</Text>
+                {existingDocumentUrls.map((url, index) => (
+                  <div
+                    key={`${url}-${index}`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      width: '100%',
+                    }}
+                  >
+                    <Button
+                      type='link'
+                      icon={<DownloadOutlined />}
+                      style={{
+                        paddingInline: 0,
+                        minWidth: 0,
+                        maxWidth: 'calc(100% - 40px)',
+                        justifyContent: 'flex-start',
+                      }}
+                      onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}
+                    >
+                      <span
+                        style={{
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {getTrainingDisplayFileLabel(url, `Tài liệu ${index + 1}`)}
+                      </span>
+                    </Button>
+                    <Popconfirm
+                      title='Xoá tài liệu này khỏi bài giảng?'
+                      okText='Xoá'
+                      cancelText='Huỷ'
+                      onConfirm={() => removeExistingDocument(index)}
+                    >
+                      <Button danger type='text' icon={<DeleteOutlined />} style={{ paddingInline: 4, flex: '0 0 auto' }} />
+                    </Popconfirm>
+                  </div>
+                ))}
+              </Space>
+            ) : null}
           </Form.Item>
           <Form.Item label='Đường link tài liệu' name='assessmentFileUrl'>
             <Input placeholder='Ví dụ: Google Drive, Google Docs, Notion...' />
@@ -943,6 +1094,8 @@ export const MentorLearningPath = () => {
         onOk={submitFinalTest}
         confirmLoading={isFinalTestSaving}
         destroyOnClose
+        okText='OK'
+        cancelText='Hủy'
       >
         <Form form={finalTestForm} layout='vertical'>
           <Form.Item label='Mô tả' name='description'>
@@ -955,7 +1108,7 @@ export const MentorLearningPath = () => {
             {selectedModuleFinalTest?.materialFile?.originalName || selectedModuleFinalTest?.materialFile?.fileName ? (
               <Text type='secondary' style={{ display: 'block', marginTop: 8 }}>
                 Tài liệu hiện tại:{' '}
-                {getCompactFileLabel(
+                {getTrainingDisplayFileLabel(
                   selectedModuleFinalTest?.materialFile?.originalName || selectedModuleFinalTest?.materialFile?.fileName || '',
                 )}
               </Text>

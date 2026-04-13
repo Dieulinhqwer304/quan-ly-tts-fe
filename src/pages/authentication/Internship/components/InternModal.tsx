@@ -25,6 +25,7 @@ interface InternModalProps {
     initialValues?: any;
     viewOnly?: boolean;
     hideLearningPathSelection?: boolean;
+    hideTrackField?: boolean;
     mentorScopedEdit?: boolean;
 }
 
@@ -48,6 +49,7 @@ export const InternModal = ({
     initialValues,
     viewOnly,
     hideLearningPathSelection = false,
+    hideTrackField = false,
     mentorScopedEdit = false
 }: InternModalProps) => {
     const { t } = useTranslation();
@@ -153,6 +155,8 @@ export const InternModal = ({
             const [startDate, endDate] = values.dates || [];
             const startDateValue = startDate?.format('YYYY-MM-DD');
             const endDateValue = endDate?.format('YYYY-MM-DD');
+            const selectedLearningPath = learningPaths.find((lp) => lp.id === values.learningPathId);
+            const resolvedTrack = values.track || selectedLearningPath?.track || initialValues?.track;
 
             if (initialValues?.id && isMentorScopedEditMode) {
                 await mentorUpdateMutation.mutate({
@@ -167,7 +171,7 @@ export const InternModal = ({
                     userId: values.userId,
                     mentorId: values.mentorId,
                     department: values.department,
-                    track: values.track,
+                    track: resolvedTrack,
                     startDate: startDateValue,
                     endDate: endDateValue
                 };
@@ -283,7 +287,7 @@ export const InternModal = ({
 
                 <Row gutter={16}>
                     {!hideLearningPathSelection && (
-                        <Col xs={24} md={12}>
+                        <Col xs={24} md={hideTrackField ? 24 : 12}>
                             <Form.Item
                                 label='Lộ trình đào tạo'
                                 name='learningPathId'
@@ -302,23 +306,29 @@ export const InternModal = ({
                             </Form.Item>
                         </Col>
                     )}
-                    {/* <Col xs={24} md={hideLearningPathSelection ? 24 : 12}>
-                        <Form.Item
-                            label={t('internship.track')}
-                            name='track'
-                            rules={[{ required: true, message: t('common.required_field') }]}
-                        >
-                            <Input
-                                disabled={isMentorScopedEditMode}
-                                readOnly={isMentorScopedEditMode || !hideLearningPathSelection}
-                                placeholder={
-                                    hideLearningPathSelection
-                                        ? 'Nhập chuyên ngành thực tập'
-                                        : 'Track tự động theo lộ trình'
-                                }
-                            />
+                    {hideTrackField ? (
+                        <Form.Item name='track' hidden>
+                            <Input />
                         </Form.Item>
-                    </Col> */}
+                    ) : (
+                        <Col xs={24} md={hideLearningPathSelection ? 24 : 12}>
+                            <Form.Item
+                                label={t('internship.track')}
+                                name='track'
+                                rules={[{ required: true, message: t('common.required_field') }]}
+                            >
+                                <Input
+                                    disabled={isMentorScopedEditMode}
+                                    readOnly={isMentorScopedEditMode || !hideLearningPathSelection}
+                                    placeholder={
+                                        hideLearningPathSelection
+                                            ? 'Nhập chuyên ngành thực tập'
+                                            : 'Track tự động theo lộ trình'
+                                    }
+                                />
+                            </Form.Item>
+                        </Col>
+                    )}
                 </Row>
 
                 <Row gutter={16}>

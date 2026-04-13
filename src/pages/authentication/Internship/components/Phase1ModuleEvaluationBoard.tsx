@@ -162,7 +162,7 @@ export const Phase1ModuleEvaluationBoard = ({
     if (isLoading) {
         return (
             <Card bordered={false} style={{ borderRadius: 16, border: '1px solid #E2E8F0' }}>
-                <Text type='secondary'>Đang tải dữ liệu đánh giá giai đoạn 1...</Text>
+                <Text type='secondary'>Đang tải dữ liệu đánh giá giai đoạn đào tạo...</Text>
             </Card>
         );
     }
@@ -170,7 +170,7 @@ export const Phase1ModuleEvaluationBoard = ({
     if (!sortedModules.length) {
         return (
             <Card bordered={false} style={{ borderRadius: 16, border: '1px solid #E2E8F0' }}>
-                <Empty description='Chưa có học phần nào trong lộ trình giai đoạn 1.' />
+                <Empty description='Chưa có học phần nào trong lộ trình giai đoạn đào tạo.' />
             </Card>
         );
     }
@@ -282,7 +282,7 @@ export const Phase1ModuleEvaluationBoard = ({
                     style={{ borderRadius: 16, border: '1px solid #BFDBFE', background: '#EFF6FF' }}
                 >
                     <Text strong style={{ display: 'block', fontSize: '18px', color: '#1D4ED8' }}>
-                        Điểm trung bình giai đoạn 1
+                        Điểm trung bình giai đoạn đào tạo
                     </Text>
                     <Text style={{ display: 'block', marginTop: 8, fontSize: '28px', color: '#0F172A' }}>
                         {averageScore != null ? `${averageScore}/10` : '--'}

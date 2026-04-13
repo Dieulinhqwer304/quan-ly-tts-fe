@@ -52,16 +52,16 @@ type PhaseConfig = {
 const PHASE_CONFIG: PhaseConfig[] = [
     {
         key: 'phase1',
-        label: 'Giai đoạn 1',
-        shortLabel: 'Giai đoạn 1',
+        label: 'Giai đoạn đào tạo',
+        shortLabel: 'Giai đoạn đào tạo',
         color: '#1D4ED8',
         background: '#EFF6FF',
         icon: <ClockCircleOutlined />
     },
     {
         key: 'phase2',
-        label: 'Giai đoạn 2',
-        shortLabel: 'Giai đoạn 2',
+        label: 'Giai đoạn tham gia dự án',
+        shortLabel: 'Giai đoạn tham gia dự án',
         color: '#059669',
         background: '#ECFDF5',
         icon: <TeamOutlined />

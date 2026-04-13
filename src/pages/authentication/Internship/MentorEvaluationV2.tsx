@@ -7,9 +7,9 @@ import {
     ClockCircleOutlined,
     TrophyOutlined
 } from '@ant-design/icons';
-import { Avatar, Button, Card, Col, Form, Input, Row, Slider, Space, Spin, Steps, Tag, Typography, message } from 'antd';
+import { Avatar, Button, Card, Col, Form, Input, InputNumber, Row, Space, Spin, Steps, Tag, Typography, message } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { RouteConfig } from '../../../constants';
 import { getProfile } from '../../../services/auth/profile';
 import {
@@ -31,14 +31,15 @@ const DEFAULT_FORM_VALUES = {
 };
 
 const PHASE_CONFIG = [
-    { key: 'Probation', label: 'Giai đoạn 1', color: '#1E40AF', icon: <ClockCircleOutlined /> },
-    { key: 'Mid-term', label: 'Giai đoạn 2', color: '#059669', icon: <TeamOutlined /> },
+    { key: 'Probation', label: 'Giai đoạn đào tạo', color: '#1E40AF', icon: <ClockCircleOutlined /> },
+    { key: 'Mid-term', label: 'Giai đoạn tham gia dự án', color: '#059669', icon: <TeamOutlined /> },
     { key: 'Final', label: 'Giai đoạn cuối', color: '#D97706', icon: <TrophyOutlined /> }
 ];
 
 export const MentorEvaluationV2 = () => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
+    const [searchParams] = useSearchParams();
     const [form] = Form.useForm();
     const [currentStep, setCurrentStep] = useState(0);
     const [internData, setInternData] = useState<any>(null);
@@ -96,11 +97,50 @@ export const MentorEvaluationV2 = () => {
     const getCompletedEvalByPhase = (phase: string) => evaluations.find((e) => e.type === phase && e.status === 'completed');
     const getDraftEvalByPhase = (phase: string) => evaluations.find((e) => e.type === phase && e.status === 'draft');
     const getFormSourceByPhase = (phase: string) => getDraftEvalByPhase(phase) ?? getCompletedEvalByPhase(phase) ?? evaluations.find((e) => e.type === phase);
+    const requestedPhase = searchParams.get('phase');
+    const requestedStep = useMemo(() => PHASE_CONFIG.findIndex((phase) => phase.key === requestedPhase), [requestedPhase]);
+    const isPhase1Completed = useMemo(
+        () =>
+            phase1Detail?.summaryEvaluation?.status === 'completed' ||
+            Boolean(getCompletedEvalByPhase('Probation')),
+        [phase1Detail, evaluations]
+    );
+    const isPhase2Completed = useMemo(() => Boolean(getCompletedEvalByPhase('Mid-term')), [evaluations]);
+    const hasFinalEvaluation = useMemo(() => Boolean(getFormSourceByPhase('Final')), [evaluations]);
+    const canAccessFinalStep = (isPhase1Completed && isPhase2Completed) || hasFinalEvaluation;
 
     useEffect(() => {
-        const firstIncompleteStep = PHASE_CONFIG.findIndex((phase) => !getCompletedEvalByPhase(phase.key));
+        if (requestedStep === -1) {
+            return;
+        }
+
+        if (PHASE_CONFIG[requestedStep]?.key === 'Final' && !canAccessFinalStep) {
+            const fallbackStep = !isPhase1Completed ? 0 : 1;
+            setCurrentStep(fallbackStep);
+            return;
+        }
+
+        setCurrentStep(requestedStep);
+    }, [id, requestedStep, canAccessFinalStep, isPhase1Completed]);
+
+    useEffect(() => {
+        if (requestedStep !== -1) {
+            return;
+        }
+
+        const firstIncompleteStep = PHASE_CONFIG.findIndex((phase) => {
+            if (phase.key === 'Probation') {
+                return !isPhase1Completed;
+            }
+
+            if (phase.key === 'Final') {
+                return !getCompletedEvalByPhase(phase.key) && canAccessFinalStep;
+            }
+
+            return !getCompletedEvalByPhase(phase.key);
+        });
         setCurrentStep(firstIncompleteStep === -1 ? PHASE_CONFIG.length - 1 : firstIncompleteStep);
-    }, [evaluations]);
+    }, [evaluations, requestedStep, canAccessFinalStep, isPhase1Completed]);
 
     useEffect(() => {
         const phaseKey = PHASE_CONFIG[currentStep]?.key;
@@ -118,9 +158,21 @@ export const MentorEvaluationV2 = () => {
     }, [currentStep, evaluations, form]);
 
     const currentPhase = PHASE_CONFIG[currentStep] || PHASE_CONFIG[0];
+    const handleStepChange = (nextStep: number) => {
+        if (PHASE_CONFIG[nextStep]?.key === 'Final' && !canAccessFinalStep) {
+            message.warning('Cần hoàn tất giai đoạn đào tạo và giai đoạn tham gia dự án trước khi đánh giá giai đoạn cuối.');
+            return;
+        }
+
+        setCurrentStep(nextStep);
+    };
 
     const submitEvaluation = async (status: 'draft' | 'completed', values: any) => {
         if (!id) return;
+        if (currentPhase.key === 'Final' && !canAccessFinalStep) {
+            message.warning('Cần hoàn tất giai đoạn đào tạo và giai đoạn tham gia dự án trước khi đánh giá giai đoạn cuối.');
+            return;
+        }
         setIsProcessing(true);
         try {
             await http.post('/evaluations', {
@@ -204,9 +256,10 @@ export const MentorEvaluationV2 = () => {
             <Card bordered={false} style={{ borderRadius: 12, border: '1px solid #E2E8F0', marginBottom: 24 }}>
                 <Steps
                     current={currentStep}
-                    onChange={setCurrentStep}
+                    onChange={handleStepChange}
                     items={PHASE_CONFIG.map((phase, index) => ({
                         title: phase.label,
+                        disabled: phase.key === 'Final' && !canAccessFinalStep,
                         icon: getCompletedEvalByPhase(phase.key) ? <CheckCircleOutlined /> : index === 2 ? <TrophyOutlined /> : undefined
                     }))}
                 />
@@ -242,7 +295,7 @@ export const MentorEvaluationV2 = () => {
                             </Col>
                             <Col xs={24}>
                                 <Form.Item label='Điểm đánh giá tổng' name='overallScore' rules={[{ required: true, message: 'Bắt buộc' }]}>
-                                    <Slider min={0} max={10} step={1} marks={{ 0: '0', 5: '5', 10: '10' }} />
+                                    <InputNumber min={0} max={10} step={0.5} style={{ width: '100%', maxWidth: 220 }} />
                                 </Form.Item>
                             </Col>
                         </Row>
