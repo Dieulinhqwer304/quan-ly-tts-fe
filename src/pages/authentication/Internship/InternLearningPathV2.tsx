@@ -138,6 +138,28 @@ const getMaterialIcon = (type: LearningMaterialItem['type']) => {
     return <BookOutlined style={{ color: '#64748b', marginTop: '4px' }} />;
 };
 
+const MOJIBAKE_PATTERN = /(?:Ã.|áº|á»|Ä.|Â|â€|Æ.)/;
+
+const repairMojibakeLabel = (label: string): string => {
+    const normalizedLabel = label.trim();
+
+    if (!normalizedLabel || !MOJIBAKE_PATTERN.test(normalizedLabel)) {
+        return normalizedLabel;
+    }
+
+    try {
+        const latin1Bytes = Uint8Array.from(Array.from(normalizedLabel, (char) => char.charCodeAt(0) & 0xff));
+        const decodedLabel = new TextDecoder('utf-8').decode(latin1Bytes).trim();
+
+        return decodedLabel || normalizedLabel;
+    } catch {
+        return normalizedLabel;
+    }
+};
+
+const getTrainingDisplayFileLabel = (resourceUrl?: string, fallbackLabel = 'Tài liệu'): string =>
+    repairMojibakeLabel(getCompactFileLabel(resourceUrl, fallbackLabel));
+
 const buildModuleMaterials = (module: DashboardModule, phase1ModuleDetail?: Phase1ModuleDetail | null): LearningMaterialItem[] => {
     const materialsFromContents = (module.contents || []).map((content, index) => {
         const rawType = String(content.type || '').toLowerCase();
@@ -364,7 +386,7 @@ export const InternLearningPathV2 = () => {
             seenUrls.add(url);
             result.push({
                 key: `attachment-${index}`,
-                label: getCompactFileLabel(url, `Tài liệu ${index + 1}`),
+                label: getTrainingDisplayFileLabel(url, `Tài liệu ${index + 1}`),
                 url
             });
             return result;
@@ -389,7 +411,7 @@ export const InternLearningPathV2 = () => {
         if (selectedMaterial.type === 'document') {
             return {
                 key: 'primary-document',
-                label: getCompactFileLabel(selectedMaterial.contentUrl, selectedMaterial.title),
+                label: getTrainingDisplayFileLabel(selectedMaterial.contentUrl, selectedMaterial.title),
                 url: selectedMaterial.contentUrl
             };
         }
@@ -626,12 +648,14 @@ export const InternLearningPathV2 = () => {
                                                                                     <Text strong style={{ color: '#0F172A' }}>
                                                                                         {item.title}
                                                                                     </Text>
-                                                                                    <div style={{ marginTop: '6px' }}>
-                                                                                        <Text type='secondary' style={{ fontSize: '12px' }}>
-                                                                                            <ClockCircleOutlined style={{ marginRight: '4px' }} />
-                                                                                            {getMaterialTypeLabel(item.type)}
-                                                                                        </Text>
-                                                                                    </div>
+                                                                                    {item.type !== 'video' ? (
+                                                                                        <div style={{ marginTop: '6px' }}>
+                                                                                            <Text type='secondary' style={{ fontSize: '12px' }}>
+                                                                                                <ClockCircleOutlined style={{ marginRight: '4px' }} />
+                                                                                                {getMaterialTypeLabel(item.type)}
+                                                                                            </Text>
+                                                                                        </div>
+                                                                                    ) : null}
                                                                                 </div>
                                                                             </Space>
                                                                         </div>
@@ -695,7 +719,9 @@ export const InternLearningPathV2 = () => {
                                             </Text>
                                         </div>
                                         <Space wrap size={[8, 8]} style={{ marginTop: '12px' }}>
-                                            <Tag color='blue'>{getMaterialTypeLabel(selectedMaterial.type)}</Tag>
+                                            {selectedMaterial.type !== 'video' ? (
+                                                <Tag color='blue'>{getMaterialTypeLabel(selectedMaterial.type)}</Tag>
+                                            ) : null}
                                             {selectedPhase1Detail?.submission ? <Tag color='cyan'>Đã nộp bài</Tag> : null}
                                         </Space>
                                     </div>
@@ -703,7 +729,6 @@ export const InternLearningPathV2 = () => {
                                         <Card
                                             variant='borderless'
                                             style={{ borderRadius: '12px', border: '1px solid #E2E8F0' }}
-                                            title='Video bài giảng'
                                         >
                                             {selectedYoutubeEmbedUrl ? (
                                                 <Space direction='vertical' style={{ width: '100%' }} size={16}>
@@ -737,11 +762,11 @@ export const InternLearningPathV2 = () => {
                                                         Video này chưa hỗ trợ xem trực tiếp trong hệ thống. Bạn có thể mở ở tab mới.
                                                     </Text>
                                                     <Button type='primary' onClick={() => handleOpenMaterial(selectedMaterial)}>
-                                                        Mở video bài giảng
+                                                        Mở ở tab mới
                                                     </Button>
                                                 </Space>
                                             ) : (
-                                                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='Video bài giảng chưa sẵn sàng.' />
+                                                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='Nội dung chưa sẵn sàng.' />
                                             )}
                                         </Card>
                                     ) : null}
@@ -778,10 +803,10 @@ export const InternLearningPathV2 = () => {
                                                                 icon={<DownloadOutlined />}
                                                                 onClick={() => openResource(selectedPhase1Detail.finalTest?.materialFile?.url)}
                                                             >
-                                                                {getCompactFileLabel(
-                                                                    selectedPhase1Detail.finalTest.materialFile.originalName
-                                                                        || selectedPhase1Detail.finalTest.materialFile.fileName,
-                                                                    'download'
+                                                            {getTrainingDisplayFileLabel(
+                                                                selectedPhase1Detail.finalTest.materialFile.originalName
+                                                                    || selectedPhase1Detail.finalTest.materialFile.fileName,
+                                                                'download'
                                                                 )}
                                                             </Button>
                                                         ) : null}
@@ -823,10 +848,10 @@ export const InternLearningPathV2 = () => {
                                                                         icon={<DownloadOutlined />}
                                                                         onClick={() => openResource(selectedPhase1Detail.submission?.submissionFile?.url)}
                                                                     >
-                                                                        {getCompactFileLabel(
-                                                                            selectedPhase1Detail.submission.submissionFile.originalName
-                                                                                || selectedPhase1Detail.submission.submissionFile.fileName,
-                                                                            'download'
+                                                            {getTrainingDisplayFileLabel(
+                                                                selectedPhase1Detail.submission.submissionFile.originalName
+                                                                    || selectedPhase1Detail.submission.submissionFile.fileName,
+                                                                'download'
                                                                         )}
                                                                     </Button>
                                                                 ) : null}

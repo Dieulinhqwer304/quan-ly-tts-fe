@@ -111,6 +111,8 @@ export const InternList = () => {
     };
 
     const isRecruitmentInternPage = location.pathname.startsWith('/recruitment/interns');
+    const isTrainingInternPage = location.pathname.startsWith(RouteConfig.TrainingInternList.path);
+    const isTrainingModulePage = location.pathname.startsWith('/training');
     const canManageInterns = currentRole === 'admin' || currentRole === 'super_admin';
     const canMentorScopedEdit =
         location.pathname.startsWith(RouteConfig.TrainingInternList.path) && currentRole === 'mentor';
@@ -159,7 +161,7 @@ export const InternList = () => {
                     </Title>
                 </div>
                 <Space>
-                    {canManageInterns && (
+                    {canManageInterns && isRecruitmentInternPage && (
                         <Button icon={<PlusOutlined />} type='primary' onClick={handleCreate}>
                             {t('internship.add_intern')}
                         </Button>
@@ -171,7 +173,11 @@ export const InternList = () => {
             <Card bordered={false} style={{ borderRadius: '12px' }}>
                 <div style={{ marginBottom: '16px', display: 'flex', gap: '12px' }}>
                     <Input
-                        placeholder={t('internship.search_placeholder')}
+                        placeholder={
+                            isTrainingModulePage
+                                ? t('internship.search_placeholder_training')
+                                : t('internship.search_placeholder')
+                        }
                         prefix={<SearchOutlined />}
                         style={{ width: 350 }}
                         value={searchText}
@@ -247,17 +253,20 @@ export const InternList = () => {
                                   }
                                 : null,
                             {
-                                title: t('internship.track_mentor'),
+                                title: isTrainingModulePage ? t('internship.mentor_column') : t('internship.track_mentor'),
                                 key: 'track',
-                                render: (_: any, record: any) => (
-                                    <div>
-                                        <Tag color='purple'>{record.track}</Tag>
-                                        <div style={{ marginTop: '4px', fontSize: '12px' }}>
-                                            <Text type='secondary'>Mentor: </Text>
-                                            <Text strong>{record.mentor?.fullName || 'TBD'}</Text>
+                                render: (_: any, record: any) =>
+                                    isTrainingModulePage ? (
+                                        <Text strong>{record.mentor?.fullName || 'TBD'}</Text>
+                                    ) : (
+                                        <div>
+                                            <Tag color='purple'>{record.track}</Tag>
+                                            <div style={{ marginTop: '4px', fontSize: '12px' }}>
+                                                <Text type='secondary'>Mentor: </Text>
+                                                <Text strong>{record.mentor?.fullName || 'TBD'}</Text>
+                                            </div>
                                         </div>
-                                    </div>
-                                )
+                                    )
                             },
                             !isMentorView
                                 ? {
@@ -419,43 +428,45 @@ export const InternList = () => {
                                       }
                                   }
                                 : null,
-                            {
-                                title: t('common.actions'),
-                                key: 'action',
-                                width: 100,
-                                fixed: 'right',
-                                render: (_: any, record: any) => (
-                                    <Space>
-                                        <Tooltip title={t('common.view')}>
-                                            <Button
-                                                type='text'
-                                                icon={<EyeOutlined />}
-                                                onClick={() => handleView(record)}
-                                            />
-                                        </Tooltip>
-                                        {isMentorView && (
-                                            <Tooltip title={t('menu.evaluations')}>
-                                                <Button
-                                                    type='text'
-                                                    icon={<StarOutlined style={{ color: '#F59E0B' }} />}
-                                                    onClick={() =>
-                                                        navigate(RouteConfig.MentorEvaluation.getPath(record.id))
-                                                    }
-                                                />
-                                            </Tooltip>
-                                        )}
-                                        {canEditInterns && (
-                                            <Tooltip title={t('common.edit')}>
-                                                <Button
-                                                    type='text'
-                                                    icon={<EditOutlined />}
-                                                    onClick={() => handleEdit(record)}
-                                                />
-                                            </Tooltip>
-                                        )}
-                                    </Space>
-                                )
-                            }
+                            !isMentorView
+                                ? {
+                                      title: t('common.actions'),
+                                      key: 'action',
+                                      width: 100,
+                                      fixed: 'right',
+                                      render: (_: any, record: any) => (
+                                          <Space>
+                                              <Tooltip title={t('common.view')}>
+                                                  <Button
+                                                      type='text'
+                                                      icon={<EyeOutlined />}
+                                                      onClick={() => handleView(record)}
+                                                  />
+                                              </Tooltip>
+                                              {isMentorView && (
+                                                  <Tooltip title={t('menu.evaluations')}>
+                                                      <Button
+                                                          type='text'
+                                                          icon={<StarOutlined style={{ color: '#F59E0B' }} />}
+                                                          onClick={() =>
+                                                              navigate(RouteConfig.MentorEvaluation.getPath(record.id))
+                                                          }
+                                                      />
+                                                  </Tooltip>
+                                              )}
+                                              {canEditInterns && (
+                                                  <Tooltip title={t('common.edit')}>
+                                                      <Button
+                                                          type='text'
+                                                          icon={<EditOutlined />}
+                                                          onClick={() => handleEdit(record)}
+                                                      />
+                                                  </Tooltip>
+                                              )}
+                                          </Space>
+                                      )
+                                  }
+                                : null
                         ].filter(Boolean) as any[]
                     }
                     dataSource={filteredDataSource}
@@ -480,6 +491,7 @@ export const InternList = () => {
                 initialValues={editingIntern}
                 viewOnly={isViewOnly}
                 hideLearningPathSelection={isRecruitmentInternPage}
+                hideTrackField={isTrainingInternPage}
                 mentorScopedEdit={canMentorScopedEdit}
             />
         </div>

@@ -441,6 +441,10 @@ export const MentorLearningPath = () => {
     setContentModalOpen(true);
   };
 
+  const removeExistingDocument = (targetIndex: number) => {
+    setExistingDocumentUrls((currentUrls) => currentUrls.filter((_, index) => index !== targetIndex));
+  };
+
   const uploadDocumentFile = async (file: File): Promise<string> => {
     const uploadFormData = new FormData();
     uploadFormData.append('file', file);
@@ -501,8 +505,8 @@ export const MentorLearningPath = () => {
         moduleId: selectedModuleId,
         type: 'video',
         title: values.title,
-        contentUrl: values.contentUrl,
-        assessmentFileUrl: values.assessmentFileUrl,
+        contentUrl: values.contentUrl?.trim() || undefined,
+        assessmentFileUrl: values.assessmentFileUrl?.trim() || undefined,
         documentUrls,
       };
 
@@ -922,13 +926,60 @@ export const MentorLearningPath = () => {
           <Form.Item label='Tên bài giảng' name='title' rules={[{ required: true, message: 'Bắt buộc' }]}>
             <Input />
           </Form.Item>
-          <Form.Item label='URL link vid' name='contentUrl' rules={[{ required: true, message: 'Bắt buộc' }]}>
+          <Form.Item label='Link video' name='contentUrl'>
             <Input />
           </Form.Item>
           <Form.Item label='Upload tài liệu'>
             <Upload multiple fileList={documentFileList} beforeUpload={() => false} onChange={({ fileList }) => setDocumentFileList(fileList)}>
               <Button>Chọn tài liệu</Button>
             </Upload>
+            {existingDocumentUrls.length > 0 ? (
+              <Space direction='vertical' size={4} style={{ display: 'flex', marginTop: 8 }}>
+                <Text type='secondary'>Tài liệu hiện tại:</Text>
+                {existingDocumentUrls.map((url, index) => (
+                  <div
+                    key={`${url}-${index}`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      width: '100%',
+                    }}
+                  >
+                    <Button
+                      type='link'
+                      icon={<DownloadOutlined />}
+                      style={{
+                        paddingInline: 0,
+                        minWidth: 0,
+                        maxWidth: 'calc(100% - 40px)',
+                        justifyContent: 'flex-start',
+                      }}
+                      onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}
+                    >
+                      <span
+                        style={{
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {getCompactFileLabel(url, `Tài liệu ${index + 1}`)}
+                      </span>
+                    </Button>
+                    <Popconfirm
+                      title='Xoá tài liệu này khỏi bài giảng?'
+                      okText='Xoá'
+                      cancelText='Huỷ'
+                      onConfirm={() => removeExistingDocument(index)}
+                    >
+                      <Button danger type='text' icon={<DeleteOutlined />} style={{ paddingInline: 4, flex: '0 0 auto' }} />
+                    </Popconfirm>
+                  </div>
+                ))}
+              </Space>
+            ) : null}
           </Form.Item>
           <Form.Item label='Đường link tài liệu' name='assessmentFileUrl'>
             <Input placeholder='Ví dụ: Google Drive, Google Docs, Notion...' />
