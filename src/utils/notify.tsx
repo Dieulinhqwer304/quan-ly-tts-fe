@@ -56,7 +56,10 @@ const openNotification = (type: 'success' | 'error' | 'warning' | 'info', input:
                 <span style={{ fontSize: 16, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap' }}>
                     {args.content}
                 </span>
-                <CloseOutlined style={{ color: '#fff', fontSize: 18 }} />
+                <CloseOutlined
+                    style={{ color: '#fff', fontSize: 18, cursor: 'pointer' }}
+                    onClick={() => notificationApi.destroy(args.key)}
+                />
             </div>
         ),
         key: args.key,

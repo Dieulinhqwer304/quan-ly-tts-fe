@@ -302,7 +302,7 @@ export const InternModal = ({
                             </Form.Item>
                         </Col>
                     )}
-                    <Col xs={24} md={hideLearningPathSelection ? 24 : 12}>
+                    {/* <Col xs={24} md={hideLearningPathSelection ? 24 : 12}>
                         <Form.Item
                             label={t('internship.track')}
                             name='track'
@@ -318,7 +318,7 @@ export const InternModal = ({
                                 }
                             />
                         </Form.Item>
-                    </Col>
+                    </Col> */}
                 </Row>
 
                 <Row gutter={16}>
