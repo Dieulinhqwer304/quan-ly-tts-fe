@@ -1,7 +1,6 @@
 import {
     CalendarOutlined,
     ClockCircleOutlined,
-    FileTextOutlined,
     TeamOutlined,
     TrophyOutlined,
     UserOutlined
@@ -51,9 +50,30 @@ type PhaseConfig = {
 };
 
 const PHASE_CONFIG: PhaseConfig[] = [
-    { key: 'phase1', label: '', shortLabel: 'Giai đoạn đào tạo', color: '#1D4ED8', background: '#EFF6FF', icon: <ClockCircleOutlined /> },
-    { key: 'phase2', label: '', shortLabel: 'Giai đoạn tham gia dự án', color: '#059669', background: '#ECFDF5', icon: <TeamOutlined /> },
-    { key: 'final', label: '', shortLabel: 'Giai đoạn cuối', color: '#D97706', background: '#FFF7ED', icon: <TrophyOutlined /> }
+    {
+        key: 'phase1',
+        label: 'Giai đoạn đào tạo',
+        shortLabel: 'Giai đoạn đào tạo',
+        color: '#1D4ED8',
+        background: '#EFF6FF',
+        icon: <ClockCircleOutlined />
+    },
+    {
+        key: 'phase2',
+        label: 'Giai đoạn tham gia dự án',
+        shortLabel: 'Giai đoạn tham gia dự án',
+        color: '#059669',
+        background: '#ECFDF5',
+        icon: <TeamOutlined />
+    },
+    {
+        key: 'final',
+        label: 'Giai đoạn cuối',
+        shortLabel: 'Giai đoạn cuối',
+        color: '#D97706',
+        background: '#FFF7ED',
+        icon: <TrophyOutlined />
+    }
 ];
 
 const normalizePhaseKey = (phaseType?: string): PhaseKey | null => {
@@ -96,6 +116,17 @@ const getPreferredEvaluation = (evaluations: EvaluationRecord[], phaseKey: Phase
         if (firstRank !== secondRank) return secondRank - firstRank;
         return getRecordTimestamp(secondEvaluation) - getRecordTimestamp(firstEvaluation);
     })[0];
+};
+
+const getPhase1StatusMeta = (phase1Detail: Phase1ModuleEvaluationSummary | null, evaluation: EvaluationRecord | null) => {
+    const isCompletedFromAverage = Boolean(phase1Detail?.isAverageReady);
+    const summaryStatus = normalizeStatus(phase1Detail?.summaryEvaluation?.status);
+
+    if (isCompletedFromAverage || summaryStatus === 'completed') {
+        return { color: 'success' as const, label: 'Đã đánh giá' };
+    }
+
+    return getStatusMeta(evaluation?.status, Boolean(evaluation));
 };
 
 const renderReadOnlyBlock = (label: string, value?: string | null) => (
@@ -148,9 +179,24 @@ export const InternEvaluationV2 = () => {
         () =>
             PHASE_CONFIG.map((phase) => {
                 const evaluation = getPreferredEvaluation(evaluations, phase.key);
-                return { ...phase, evaluation, statusMeta: getStatusMeta(evaluation?.status, Boolean(evaluation)) };
+                if (phase.key === 'phase1') {
+                    const statusMeta = getPhase1StatusMeta(phase1Detail, evaluation);
+                    const displayScore =
+                        statusMeta.label === 'Đã đánh giá'
+                            ? phase1Detail?.averageScore ?? evaluation?.overallScore ?? null
+                            : evaluation?.overallScore ?? null;
+
+                    return { ...phase, evaluation, statusMeta, displayScore };
+                }
+
+                return {
+                    ...phase,
+                    evaluation,
+                    statusMeta: getStatusMeta(evaluation?.status, Boolean(evaluation)),
+                    displayScore: evaluation?.overallScore ?? null
+                };
             }),
-        [evaluations]
+        [evaluations, phase1Detail]
     );
 
     const mentorName = useMemo(() => {
@@ -206,12 +252,14 @@ export const InternEvaluationV2 = () => {
                                 <Text strong style={{ color: '#0F172A', fontSize: '16px' }}>
                                     {phase.shortLabel}
                                 </Text>
-                                <Text type='secondary'>{phase.label}</Text>
+                                {phase.label && phase.label !== phase.shortLabel ? (
+                                    <Text type='secondary'>{phase.label}</Text>
+                                ) : null}
                                 <Tag color={phase.statusMeta.color} style={{ width: 'fit-content' }}>
                                     {phase.statusMeta.label}
                                 </Tag>
-                                <Text style={{ color: phase.evaluation?.overallScore != null ? phase.color : '#94A3B8' }}>
-                                    {phase.evaluation?.overallScore != null ? `Điểm tổng: ${phase.evaluation.overallScore}/10` : ''}
+                                <Text style={{ color: phase.displayScore != null ? phase.color : '#94A3B8' }}>
+                                    {phase.displayScore != null ? `Điểm tổng: ${phase.displayScore}/10` : ''}
                                 </Text>
                             </Space>
                         </Card>
@@ -261,8 +309,6 @@ export const InternEvaluationV2 = () => {
                                         <Tag icon={<CalendarOutlined />}>
                                             {evaluation.evaluationDate ? new Date(evaluation.evaluationDate).toLocaleDateString('vi-VN') : 'Chưa có ngày đánh giá'}
                                         </Tag>
-                                        <Tag icon={<UserOutlined />}>{evaluation.mentor?.fullName || mentorName}</Tag>
-                                        <Tag icon={<FileTextOutlined />}>{normalizeStatus(evaluation.status) === 'draft' ? 'Hiển thị từ bản nháp mới nhất' : 'Hiển thị từ đánh giá đã lưu'}</Tag>
                                     </Space>
                                     {scoreItems.length ? (
                                         <Row gutter={[12, 12]}>

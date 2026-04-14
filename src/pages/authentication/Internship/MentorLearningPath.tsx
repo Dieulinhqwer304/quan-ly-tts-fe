@@ -8,6 +8,7 @@ import {
   SearchOutlined,
 } from '@ant-design/icons';
 import {
+  App,
   Button,
   Card,
   Col,
@@ -152,6 +153,7 @@ const getTrainingDisplayFileLabel = (resourceUrl?: string, fallbackLabel = 'Tài
   repairMojibakeLabel(getCompactFileLabel(resourceUrl, fallbackLabel));
 
 export const MentorLearningPath = () => {
+  const { modal } = App.useApp();
   const [paths, setPaths] = useState<LearningPathItem[]>([]);
   const [searchText, setSearchText] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -189,6 +191,14 @@ export const MentorLearningPath = () => {
     () => modules.find((module) => module.id === selectedModuleId) || null,
     [modules, selectedModuleId],
   );
+
+  const showDeleteBlockedNotice = (content: string) => {
+    modal.error({
+      title: 'Không thể xóa',
+      content,
+      okText: 'Đã hiểu',
+    });
+  };
 
   const filteredPaths = useMemo(() => {
     const keyword = searchText.trim().toLowerCase();
@@ -391,7 +401,7 @@ export const MentorLearningPath = () => {
     }
 
     if (moduleCount > 0) {
-      message.warning('Không thể xóa lộ trình đào tạo khi vẫn còn học phần bên trong');
+      showDeleteBlockedNotice('Lộ trình đào tạo vẫn còn học phần bên trong nên không thể xóa.');
       return;
     }
 
@@ -400,7 +410,7 @@ export const MentorLearningPath = () => {
       message.success('Đã xóa lộ trình đào tạo');
       await loadPaths();
     } catch {
-      message.error('Không thể xóa lộ trình đào tạo');
+      showDeleteBlockedNotice('Không thể xóa lộ trình đào tạo.');
     }
   };
 
@@ -440,7 +450,7 @@ export const MentorLearningPath = () => {
 
   const removeModule = async (module: LearningModuleItem) => {
     if ((module.contents?.length || 0) > 0) {
-      message.warning('Không thể xóa học phần khi vẫn còn bài giảng bên trong');
+      showDeleteBlockedNotice('Học phần vẫn còn bài giảng bên trong nên không thể xóa.');
       return;
     }
 
@@ -449,7 +459,7 @@ export const MentorLearningPath = () => {
       message.success('Đã xóa học phần');
       await loadPathDetail(selectedPathId);
     } catch {
-      message.error('Không thể xóa học phần');
+      showDeleteBlockedNotice('Không thể xóa học phần.');
     }
   };
 
@@ -680,33 +690,15 @@ export const MentorLearningPath = () => {
             }}
             style={{ paddingInline: 6 }}
           />
-          {(getPathModuleCount(record) || 0) > 0 ? (
+          <Popconfirm title='Xóa lộ trình này?' okText='Xóa' cancelText='Hủy' onConfirm={() => removePath(record)}>
             <Button
               danger
               type='text'
               icon={<DeleteOutlined />}
-              onClick={(event) => {
-                event.stopPropagation();
-                message.warning('Không thể xóa lộ trình đào tạo khi vẫn còn học phần bên trong');
-              }}
+              onClick={(event) => event.stopPropagation()}
               style={{ paddingInline: 6 }}
             />
-          ) : (
-            <Popconfirm
-              title='Xóa lộ trình này?'
-              okText='Xóa'
-              cancelText='Hủy'
-              onConfirm={() => removePath(record)}
-            >
-              <Button
-                danger
-                type='text'
-                icon={<DeleteOutlined />}
-                onClick={(event) => event.stopPropagation()}
-                style={{ paddingInline: 6 }}
-              />
-            </Popconfirm>
-          )}
+          </Popconfirm>
         </Space>
       ),
     },
@@ -806,34 +798,21 @@ export const MentorLearningPath = () => {
                     }}
                     actions={[
                       <Button type='text' icon={<EditOutlined />} onClick={() => openEditModule(module)} style={{ paddingInline: 6 }} />,
-                      (module.contents?.length || 0) > 0 ? (
+                      <Popconfirm
+                        title='Xóa học phần này?'
+                        description='Dữ liệu bài giảng trong học phần có thể bị ảnh hưởng.'
+                        okText='Xóa'
+                        cancelText='Hủy'
+                        onConfirm={() => removeModule(module)}
+                      >
                         <Button
                           danger
                           type='text'
                           icon={<DeleteOutlined />}
                           style={{ paddingInline: 6 }}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            message.warning('Không thể xóa học phần khi vẫn còn bài giảng bên trong');
-                          }}
+                          onClick={(event) => event.stopPropagation()}
                         />
-                      ) : (
-                        <Popconfirm
-                          title='Xóa học phần này?'
-                          description='Dữ liệu bài giảng trong học phần có thể bị ảnh hưởng.'
-                          okText='Xóa'
-                          cancelText='Hủy'
-                          onConfirm={() => removeModule(module)}
-                        >
-                          <Button
-                            danger
-                            type='text'
-                            icon={<DeleteOutlined />}
-                            style={{ paddingInline: 6 }}
-                            onClick={(event) => event.stopPropagation()}
-                          />
-                        </Popconfirm>
-                      ),
+                      </Popconfirm>,
                     ]}
                   >
                     <List.Item.Meta title={`#${module.orderIndex} - ${module.title}`} description={module.description || 'Không có mô tả'} />

@@ -20,7 +20,7 @@ import {
 import { http } from '../../../utils/http';
 import { Phase1ModuleEvaluationBoard } from './components/Phase1ModuleEvaluationBoard';
 
-const { Title, Text } = Typography;
+const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
 
 const DEFAULT_FORM_VALUES = {
@@ -35,6 +35,54 @@ const PHASE_CONFIG = [
     { key: 'Mid-term', label: 'Giai đoạn tham gia dự án', color: '#059669', icon: <TeamOutlined /> },
     { key: 'Final', label: 'Giai đoạn cuối', color: '#D97706', icon: <TrophyOutlined /> }
 ];
+
+const formatDisplayDate = (value?: string | null) => {
+    if (!value) return null;
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return date.toLocaleDateString('vi-VN');
+};
+
+const getPhase1SummaryDate = (phase1Detail: Phase1ModuleEvaluationSummary | null) => {
+    if (phase1Detail?.summaryEvaluation?.evaluationDate) {
+        return phase1Detail.summaryEvaluation.evaluationDate;
+    }
+
+    const evaluatedDates = (phase1Detail?.modules || [])
+        .map((module) => module.evaluation?.evaluatedAt)
+        .filter((value): value is string => Boolean(value));
+
+    if (!evaluatedDates.length) {
+        return null;
+    }
+
+    return evaluatedDates.reduce((latest, current) =>
+        new Date(current).getTime() > new Date(latest).getTime() ? current : latest
+    );
+};
+
+const renderReadonlyPhaseNote = (label: string, value?: string | null) => (
+    <div
+        style={{
+            borderRadius: 16,
+            border: '1px solid #D1D5DB',
+            background: '#FFFFFF',
+            padding: 16,
+            height: '100%'
+        }}
+    >
+        <Text strong style={{ color: '#0F172A', display: 'block', marginBottom: 8 }}>
+            {label}
+        </Text>
+        <Paragraph style={{ margin: 0, color: value ? '#334155' : '#94A3B8', whiteSpace: 'pre-wrap' }}>
+            {value || 'Chưa có nội dung'}
+        </Paragraph>
+    </div>
+);
 
 export const MentorEvaluationV2 = () => {
     const navigate = useNavigate();
@@ -99,8 +147,20 @@ export const MentorEvaluationV2 = () => {
     const getFormSourceByPhase = (phase: string) => getDraftEvalByPhase(phase) ?? getCompletedEvalByPhase(phase) ?? evaluations.find((e) => e.type === phase);
     const requestedPhase = searchParams.get('phase');
     const requestedStep = useMemo(() => PHASE_CONFIG.findIndex((phase) => phase.key === requestedPhase), [requestedPhase]);
+    const phase2CompletedEvaluation = useMemo(
+        () => evaluations.find((evaluation) => evaluation.type === 'Mid-term' && evaluation.status === 'completed') || null,
+        [evaluations]
+    );
+    const phase1ScoreSummary = useMemo(
+        () => ({
+            score: phase1Detail?.averageScore ?? null,
+            date: getPhase1SummaryDate(phase1Detail)
+        }),
+        [phase1Detail]
+    );
     const isPhase1Completed = useMemo(
         () =>
+            Boolean(phase1Detail?.isAverageReady) ||
             phase1Detail?.summaryEvaluation?.status === 'completed' ||
             Boolean(getCompletedEvalByPhase('Probation')),
         [phase1Detail, evaluations]
@@ -276,6 +336,74 @@ export const MentorEvaluationV2 = () => {
                 />
             ) : (
                 <Form form={form} layout='vertical' onFinish={onFinish}>
+                    {currentPhase.key === 'Final' ? (
+                        <Card bordered={false} style={{ borderRadius: 12, border: '1px solid #E2E8F0', marginBottom: 24 }}>
+                            <Text strong style={{ fontSize: '18px', color: '#0F172A' }}>
+                                Điểm các giai đoạn trước
+                            </Text>
+                            <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+                                <Col xs={24} md={12}>
+                                    <div
+                                        style={{
+                                            borderRadius: 16,
+                                            border: '1px solid #BFDBFE',
+                                            background: '#EFF6FF',
+                                            padding: 20,
+                                            height: '100%'
+                                        }}
+                                    >
+                                        <Text strong style={{ color: '#1D4ED8', fontSize: '16px' }}>
+                                            Giai đoạn đào tạo
+                                        </Text>
+                                        <Title level={2} style={{ margin: '12px 0 4px', color: '#1E3A8A' }}>
+                                            {phase1ScoreSummary.score != null ? `${phase1ScoreSummary.score}/10` : '--'}
+                                        </Title>
+                                        <Text type='secondary'>
+                                            {formatDisplayDate(phase1ScoreSummary.date) || 'Chưa có ngày đánh giá'}
+                                        </Text>
+                                    </div>
+                                </Col>
+                                <Col xs={24} md={12}>
+                                    <div
+                                        style={{
+                                            borderRadius: 16,
+                                            border: '1px solid #A7F3D0',
+                                            background: '#ECFDF5',
+                                            padding: 20,
+                                            height: '100%'
+                                        }}
+                                    >
+                                        <Text strong style={{ color: '#059669', fontSize: '16px' }}>
+                                            Giai đoạn tham gia dự án
+                                        </Text>
+                                        <Title level={2} style={{ margin: '12px 0 4px', color: '#047857' }}>
+                                            {phase2CompletedEvaluation?.overallScore != null ? `${phase2CompletedEvaluation.overallScore}/10` : '--'}
+                                        </Title>
+                                        <Text type='secondary'>
+                                            {formatDisplayDate(phase2CompletedEvaluation?.evaluationDate || null) || 'Chưa có ngày đánh giá'}
+                                        </Text>
+                                    </div>
+                                </Col>
+                            </Row>
+                            <div style={{ marginTop: 24 }}>
+                                <Text strong style={{ fontSize: '16px', color: '#0F172A' }}>
+                                    Đánh giá từ giai đoạn tham gia dự án
+                                </Text>
+                                <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+                                    <Col xs={24} md={8}>
+                                        {renderReadonlyPhaseNote('Điểm mạnh', phase2CompletedEvaluation?.strengths)}
+                                    </Col>
+                                    <Col xs={24} md={8}>
+                                        {renderReadonlyPhaseNote('Điểm cần cải thiện', phase2CompletedEvaluation?.weaknesses)}
+                                    </Col>
+                                    <Col xs={24} md={8}>
+                                        {renderReadonlyPhaseNote('Nhận xét', phase2CompletedEvaluation?.feedback)}
+                                    </Col>
+                                </Row>
+                            </div>
+                        </Card>
+                    ) : null}
+
                     <Card bordered={false} style={{ borderRadius: 12, border: '1px solid #E2E8F0' }}>
                         <Row gutter={[24, 24]}>
                             <Col xs={24}>

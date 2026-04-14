@@ -8,13 +8,14 @@ import {
     CalendarOutlined,
     StarOutlined
 } from '@ant-design/icons';
-import { Avatar, Button, Card, Empty, Input, Select, Space, Table, Tag, Typography, message, Tooltip } from 'antd';
+import { Avatar, Button, Card, Empty, Input, Select, Space, Table, Tag, Typography, Tooltip } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { RouteConfig } from '../../../constants';
 import { http } from '../../../utils/http';
 import { getProfile } from '../../../services/auth/profile';
+import { getPhase1ModuleEvaluations, Phase1ModuleEvaluationSummary } from '../../../services/Internship/moduleAssessments';
 
 import { InternModal } from './components/InternModal';
 import { PlusOutlined } from '@ant-design/icons';
@@ -44,6 +45,96 @@ const getMentorEvaluationPath = (internId: string, phase: 'Probation' | 'Mid-ter
 const hasCompletedEvaluation = (evaluations: any[] = [], phase: 'Probation' | 'Mid-term' | 'Final') =>
     evaluations.some((evaluation) => evaluation?.type === phase && evaluation?.status === 'completed');
 
+const getCompletedEvaluationRecord = (evaluations: any[] = [], phase: 'Probation' | 'Mid-term' | 'Final') =>
+    evaluations.find((evaluation) => evaluation?.type === phase && evaluation?.status === 'completed') || null;
+
+type InternPhase1Summary = {
+    averageScore?: number | null;
+    isAverageReady?: boolean;
+    evaluationDate?: string | null;
+    summaryStatus?: string | null;
+};
+
+const formatEvaluationDate = (value?: string | null) => {
+    if (!value) {
+        return null;
+    }
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return date.toLocaleDateString('vi-VN');
+};
+
+const getLatestPhase1EvaluationDate = (summary?: Phase1ModuleEvaluationSummary | null) => {
+    if (summary?.summaryEvaluation?.evaluationDate) {
+        return summary.summaryEvaluation.evaluationDate;
+    }
+
+    const evaluatedDates = (summary?.modules || [])
+        .map((module) => module.evaluation?.evaluatedAt)
+        .filter((value): value is string => Boolean(value));
+
+    if (!evaluatedDates.length) {
+        return null;
+    }
+
+    return evaluatedDates.reduce((latest, current) =>
+        new Date(current).getTime() > new Date(latest).getTime() ? current : latest
+    );
+};
+
+const attachPhase1SummaryToInterns = async (records: any[]) => {
+    const phase1Results = await Promise.allSettled(
+        records.map(async (record) => {
+            const response = await getPhase1ModuleEvaluations(record.id);
+            const summary = response?.data || null;
+
+            return [
+                record.id,
+                {
+                    averageScore: summary?.averageScore ?? null,
+                    isAverageReady: summary?.isAverageReady,
+                    evaluationDate: getLatestPhase1EvaluationDate(summary),
+                    summaryStatus: summary?.summaryEvaluation?.status || null
+                } satisfies InternPhase1Summary
+            ] as const;
+        })
+    );
+
+    const phase1SummaryMap = phase1Results.reduce<Record<string, InternPhase1Summary>>((result, item) => {
+        if (item.status === 'fulfilled') {
+            const [internId, summary] = item.value;
+            result[internId] = summary;
+        }
+
+        return result;
+    }, {});
+
+    return records.map((record) => ({
+        ...record,
+        phase1Summary: phase1SummaryMap[record.id] || null
+    }));
+};
+
+const mergeInternCollection = (payload: any, records: any[]) => {
+    if (Array.isArray(payload?.hits)) {
+        return { ...payload, hits: records };
+    }
+
+    if (Array.isArray(payload?.data)) {
+        return { ...payload, data: records };
+    }
+
+    if (Array.isArray(payload)) {
+        return records;
+    }
+
+    return { ...payload, data: records };
+};
+
 export const InternList = () => {
     // ... (rest of the component)
     const { t } = useTranslation();
@@ -63,6 +154,14 @@ export const InternList = () => {
         setIsLoading(true);
         try {
             const res = await http.get('/interns');
+            const records = Array.isArray(res?.hits) ? res.hits : Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+
+            if (isMentorView && records.length) {
+                const recordsWithPhase1Summary = await attachPhase1SummaryToInterns(records);
+                setInternsData(mergeInternCollection(res, recordsWithPhase1Summary));
+                return;
+            }
+
             setInternsData(res);
         } catch (error) {
             console.error(error);
@@ -296,7 +395,13 @@ export const InternList = () => {
                                       key: 'eval_phase1',
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Probation');
-                                          if (e?.overallScore != null) {
+                                          const phase1Summary = record.phase1Summary as InternPhase1Summary | null;
+                                          const hasAverageScore =
+                                              phase1Summary?.isAverageReady && phase1Summary?.averageScore != null;
+                                          const displayScore = hasAverageScore ? phase1Summary?.averageScore : e?.overallScore;
+                                          const displayDate = phase1Summary?.evaluationDate || e?.evaluationDate;
+
+                                          if (displayScore != null) {
                                               return (
                                                   <div
                                                       onClick={() =>
@@ -305,12 +410,16 @@ export const InternList = () => {
                                                       style={{ cursor: 'pointer' }}
                                                   >
                                                       <Text strong style={{ color: '#1E40AF' }}>
-                                                          {e.overallScore}/10
+                                                          {displayScore}/10
                                                       </Text>
-                                                      <br />
-                                                      <Text type='secondary' style={{ fontSize: '11px' }}>
-                                                          {new Date(e.evaluationDate).toLocaleDateString('vi-VN')}
-                                                      </Text>
+                                                      {formatEvaluationDate(displayDate) ? (
+                                                          <>
+                                                              <br />
+                                                              <Text type='secondary' style={{ fontSize: '11px' }}>
+                                                                  {formatEvaluationDate(displayDate)}
+                                                              </Text>
+                                                          </>
+                                                      ) : null}
                                                   </div>
                                               );
                                           }
@@ -333,7 +442,7 @@ export const InternList = () => {
                                       title: 'Giai đoạn tham gia dự án',
                                       key: 'eval_phase2',
                                       render: (_: any, record: any) => {
-                                          const e = record.evaluations?.find((x: any) => x.type === 'Mid-term');
+                                          const e = getCompletedEvaluationRecord(record.evaluations, 'Mid-term');
                                           if (e?.status === 'completed' && e?.overallScore != null) {
                                               return (
                                                   <div
@@ -371,10 +480,15 @@ export const InternList = () => {
                                       title: 'Giai đoạn cuối',
                                       key: 'eval_final',
                                       render: (_: any, record: any) => {
+                                          const phase1Summary = record.phase1Summary as InternPhase1Summary | null;
+                                          const isPhase1Completed =
+                                              Boolean(phase1Summary?.isAverageReady) ||
+                                              phase1Summary?.summaryStatus === 'completed' ||
+                                              hasCompletedEvaluation(record.evaluations, 'Probation');
                                           const canEvaluateFinal =
-                                              hasCompletedEvaluation(record.evaluations, 'Probation') &&
+                                              isPhase1Completed &&
                                               hasCompletedEvaluation(record.evaluations, 'Mid-term');
-                                          const e = record.evaluations?.find((x: any) => x.type === 'Final');
+                                          const e = getCompletedEvaluationRecord(record.evaluations, 'Final');
                                           if (e?.status === 'completed' && e?.overallScore != null) {
                                               return (
                                                   <div
