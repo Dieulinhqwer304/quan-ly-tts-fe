@@ -5,6 +5,7 @@ import { JobPosition } from '../../../../services/Recruitment/jobPositions';
 import { useResponsive } from '../../../../hooks/useResponsive';
 import { notify } from '../../../../utils/notify';
 import dayjs from 'dayjs';
+import { DepartmentSelect } from '../../../../components/CommonSelect/DepartmentSelect';
 
 interface CampaignOption {
     value: string;
@@ -176,7 +177,6 @@ export const RecruitmentJobModal = ({
                 disabled={viewOnly}
                 initialValues={{
                     status: 'draft',
-                    department: 'Engineering'
                 }}
             >
                 <Form.Item
@@ -206,14 +206,7 @@ export const RecruitmentJobModal = ({
                             name='department'
                             rules={[{ required: true, message: t('common.required_field') }]}
                         >
-                            <Select
-                                options={[
-                                    { value: 'Engineering', label: 'Engineering' },
-                                    { value: 'Marketing', label: 'Marketing' },
-                                    { value: 'Design', label: 'Design' },
-                                    { value: 'Data', label: 'Data Science' }
-                                ]}
-                            />
+                            <DepartmentSelect />
                         </Form.Item>
                     </Col>
                 </Row>
