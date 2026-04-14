@@ -195,7 +195,7 @@ export const LoginPage = () => {
                         <Button htmlType='submit' loading={isSubmitting} block style={buttonStyle}>
                             Đăng nhập
                         </Button>
-                        <div
+                        {/* <div
                             style={{
                                 textAlign: 'center',
                                 marginTop: '25px',
@@ -213,7 +213,7 @@ export const LoginPage = () => {
                             >
                                 Đăng ký
                             </span>
-                        </div>
+                        </div> */}
                     </Form>
                 </div>
             </div>
