@@ -110,9 +110,10 @@ export const ScheduleTab = () => {
                 const candidateData = candidateRes?.hits || candidateRes?.data || [];
                 const interviews = interviewRes?.hits || interviewRes?.data || [];
 
-                const filteredInterviews = department
-                    ? interviews.filter((i: any) => i.job?.department === department)
-                    : interviews;
+                const filteredInterviews =
+                    department && department !== 'ALL'
+                        ? interviews.filter((i: any) => i.job?.department === department)
+                        : interviews;
 
                 let resultCandidates: any[] = [];
                 let resultSchedule: any[] = [];
@@ -331,7 +332,7 @@ export const ScheduleTab = () => {
                         status: 'cv_dat',
                         page: 1,
                         pageSize: 200,
-                        department
+                        department: department === 'ALL' ? undefined : department
                     }
                 }),
                 http.get('/interviews')
@@ -356,6 +357,19 @@ export const ScheduleTab = () => {
         }
 
         const [start, end] = timeRange;
+
+        const now = dayjs();
+        let safeStart = start;
+
+        const roundTo5 = (d: Dayjs) => {
+            const m = d.minute();
+            const rounded = Math.ceil(m / 5) * 5;
+            return d.minute(rounded).second(0);
+        };
+
+        if (safeStart.isSame(now, 'day') && safeStart.isBefore(now)) {
+            safeStart = roundTo5(now);
+        }
 
         const selected = candidates.filter(
             (c) => selectedCandidates.includes(c.id) && !schedule.some((ev) => ev.candidate?.id === c.id)
@@ -386,9 +400,14 @@ export const ScheduleTab = () => {
         };
 
         for (const c of selected) {
-            let current = start.clone();
+            let current = safeStart.clone();
 
             while (current.isBefore(end)) {
+                if (current.isSame(dayjs(), 'day') && current.isBefore(dayjs())) {
+                    current = dayjs().add(5, 'minute');
+                    continue;
+                }
+
                 if (current.hour() < START_HOUR) {
                     current = current.hour(START_HOUR).minute(0);
                     continue;
@@ -1136,14 +1155,26 @@ export const ScheduleTab = () => {
                                     style={{ width: '100%' }}
                                     format='HH:mm'
                                     placeholder='Chọn giờ'
-                                    disabledTime={() => {
+                                    disabledTime={(date) => {
+                                        const now = dayjs();
+
                                         return {
                                             disabledHours: () =>
                                                 Array.from({ length: 24 }, (_, i) => i).filter(
-                                                    (h) => h < START_HOUR || h >= END_HOUR
+                                                    (h) =>
+                                                        h < START_HOUR ||
+                                                        h >= END_HOUR ||
+                                                        (date?.isSame(now, 'day') && h < now.hour())
                                                 ),
 
-                                            disabledMinutes: () => []
+                                            disabledMinutes: (selectedHour) => {
+                                                if (date?.isSame(now, 'day') && selectedHour === now.hour()) {
+                                                    return Array.from({ length: 60 }, (_, i) => i).filter(
+                                                        (m) => m < now.minute()
+                                                    );
+                                                }
+                                                return [];
+                                            }
                                         };
                                     }}
                                 />

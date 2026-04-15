@@ -440,7 +440,7 @@ export const CVList = () => {
     const BULK_ACTIONS_BY_TAB: Record<string, string[]> = {
         pending_review: ['shortlisted', 'rejected_cv'],
         interview_scheduled: ['offer', 'rejected_interview'],
-        offer: ['converted_to_intern', 'rejected_interview']
+        offer: ['rejected_interview']
     };
 
     const bulkActions = BULK_ACTIONS_BY_TAB[activeTab] || [];

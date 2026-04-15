@@ -256,6 +256,7 @@ export const CVDetailModal = ({ open, onCancel, candidate: initialCandidate, onU
                                             danger
                                             onClick={() => setIsRejectModalOpen(true)}
                                             loading={isProcessing}
+                                            disabled={candidate.status === 'offer'}
                                         >
                                             {t('candidate.reject_candidate_btn')}
                                         </Button>

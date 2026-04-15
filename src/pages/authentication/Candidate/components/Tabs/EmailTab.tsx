@@ -33,6 +33,7 @@ import { useTranslation } from 'react-i18next';
 import type { Dayjs } from 'dayjs';
 import { notify } from '../../../../../utils/notify';
 import { http } from '../../../../../utils/http';
+import { DepartmentSelect } from '../../../../../components/CommonSelect/DepartmentSelect';
 
 const { Title, Text } = Typography;
 const { Content } = Layout;
@@ -226,7 +227,7 @@ export const EmailTab = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
     const [interviews, setInterviews] = useState<any[]>([]);
-
+    const [department, setDepartment] = useState<string>();
     const [summary, setSummary] = useState<StatusSummary>({
         total: 0,
         pending_review: 0,
@@ -289,7 +290,8 @@ export const EmailTab = () => {
                     params: {
                         q: searchText.trim(),
                         page: 1,
-                        pageSize: 200
+                        pageSize: 200,
+                        department: department === 'ALL' ? undefined : department
                     }
                 }),
                 http.get('/interviews')
@@ -306,7 +308,7 @@ export const EmailTab = () => {
         } finally {
             setIsLoading(false);
         }
-    }, [searchText]);
+    }, [searchText, department]);
 
     useEffect(() => {
         fetchSummary();
@@ -524,6 +526,14 @@ export const EmailTab = () => {
 
                     <div style={{ padding: '12px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                         <Space direction='vertical' size={8} style={{ width: '100%' }}>
+                            <DepartmentSelect
+                                value={department}
+                                onChange={(val) => {
+                                    setDepartment(val);
+                                    setSelectedCandidates([]);
+                                }}
+                                isSelectAll
+                            />
                             <Input
                                 prefix={<SearchOutlined />}
                                 placeholder={t('candidate.search_placeholder')}

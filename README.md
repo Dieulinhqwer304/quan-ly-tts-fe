@@ -1,7 +1,7 @@
 # React + TypeScript + Vite
 
 u/p : superadmin@system.com / 123456
-
+minio.exe server C:\minio-data --console-address ":9001"
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

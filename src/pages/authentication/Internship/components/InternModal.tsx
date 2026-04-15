@@ -306,10 +306,8 @@ export const InternModal = ({
                             </Form.Item>
                         </Col>
                     )}
-                    {hideTrackField ? (
-                        <Form.Item name='track' hidden>
-                            <Input />
-                        </Form.Item>
+                    {hideLearningPathSelection ? (
+                        <div></div>
                     ) : (
                         <Col xs={24} md={hideLearningPathSelection ? 24 : 12}>
                             <Form.Item
@@ -320,11 +318,7 @@ export const InternModal = ({
                                 <Input
                                     disabled={isMentorScopedEditMode}
                                     readOnly={isMentorScopedEditMode || !hideLearningPathSelection}
-                                    placeholder={
-                                        hideLearningPathSelection
-                                            ? 'Nhập chuyên ngành thực tập'
-                                            : 'Track tự động theo lộ trình'
-                                    }
+                                    placeholder={'Track tự động theo lộ trình'}
                                 />
                             </Form.Item>
                         </Col>

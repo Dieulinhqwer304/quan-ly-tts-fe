@@ -390,7 +390,7 @@ export const NavbarDashboard = ({ collapsed, isMobile, isLaptop, mobileOpen, onM
                 />
             </div>
 
-            <div
+            {/* <div
                 style={{
                     height: '70px',
                     borderTop: '1px solid rgba(5, 5, 5, 0.06)',
@@ -425,7 +425,7 @@ export const NavbarDashboard = ({ collapsed, isMobile, isLaptop, mobileOpen, onM
                 {!collapsed && (
                     <Button type='text' icon={<LogoutOutlined />} onClick={logout} style={{ color: '#64748B' }} />
                 )}
-            </div>
+            </div> */}
         </>
     );
 

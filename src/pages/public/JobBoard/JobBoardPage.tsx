@@ -62,12 +62,12 @@ export const JobBoardPage = () => {
                     />
                 </div>
                 <Space size='large'>
-                    <Button type='text' style={{ fontWeight: 500 }}>
+                    {/* <Button type='text' style={{ fontWeight: 500 }}>
                         Về chúng tôi
                     </Button>
                     <Button type='text' style={{ fontWeight: 500 }}>
                         Hướng dẫn
-                    </Button>
+                    </Button> */}
                 </Space>
             </Header>
 
@@ -282,8 +282,8 @@ export const JobBoardPage = () => {
                                             }}
                                         >
                                             <Text style={{ color: '#1E40AF', fontWeight: 600 }}>
-                                                {job.filled || job.filledQuantity || 0} /{' '}
-                                                {job.required || job.requiredQuantity || 0} suất đã nhận
+                                                {/* {job.filled || job.filledQuantity || 0} /{' '}
+                                                {job.required || job.requiredQuantity || 0} suất đã nhận */}
                                             </Text>
                                             <Button type='primary' shape='round' icon={<ArrowRightOutlined />}>
                                                 Chi tiết
