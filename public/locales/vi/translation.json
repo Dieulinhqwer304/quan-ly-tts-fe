@@ -88,7 +88,7 @@
         "reject": "Từ chối"
     },
     "internship": {
-        "management": "Quản lý Thực tập",
+        "management": "Danh sách thực tập sinh",
         "management_desc": "Xem và quản lý tất cả các hồ sơ thực tập sinh đang hoạt động, đã hoàn thành và đã nghỉ.",
         "intern_list": "Danh sách thực tập sinh",
         "export_list": "Xuất danh sách",
