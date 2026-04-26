@@ -296,20 +296,6 @@ export const InternList = () => {
                         {isMentorView ? t('menu.evaluations') : t('internship.management')}
                     </Title>
                 </div>
-                <Space>
-                    {canManageInterns && isRecruitmentInternPage && (
-                        <Button icon={<PlusOutlined />} type='primary' onClick={handleCreate}>
-                            {t('internship.add_intern')}
-                        </Button>
-                    )}
-                    {/* <Button>{t('internship.export_list')}</Button> */}
-                </Space>
-            </div>
-
-            <Card 
-              bordered={false} 
-              style={{ borderRadius: '12px' }} 
-              extra={
                   <Button
                       type="primary"
                       icon={<ExportOutlined />}
@@ -330,7 +316,11 @@ export const InternList = () => {
                   >
                       Xuất Excel
                   </Button>
-                }>
+            </div>
+
+            <Card 
+              bordered={false} 
+              style={{ borderRadius: '12px' }}>
                 <div style={{ marginBottom: '16px', display: 'flex', gap: '12px' }}>
                     <Input
                         placeholder={
