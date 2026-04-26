@@ -165,7 +165,7 @@ export const InternList = () => {
             setInternsData(res);
         } catch (error) {
             console.error(error);
-            notify.error('Không tải được danh sách thực tập sinh');
+            // notify.error('Không tải được danh sách thực tập sinh');
         } finally {
             setIsLoading(false);
         }
