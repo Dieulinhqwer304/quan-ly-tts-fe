@@ -324,21 +324,27 @@ export const RecruitmentPlanList = () => {
 
     return (
         <div style={{ padding: '24px' }}>
-            <div style={{ marginBottom: '24px' }}>
-                <Title level={3}>{t('recruitment.campaigns')}</Title>
+           <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}
+            >
+                <div>
+                    <Title level={3} style={{ margin: 0 }}>
+                        {t('recruitment.campaigns')}
+                    </Title>
+                    {/* <Text type='secondary'>{t('recruitment.job_management_desc')}</Text> */}
+                </div>
+               
+
+                <Button type='primary' icon={<PlusOutlined />} onClick={handleCreate}>
+                                {t('recruitment.create_new_plan')}
+                </Button>
             </div>
 
             <Row gutter={24}>
                 <Col xs={24} lg={24}>
                     <Card
-                        title={t('recruitment.campaigns')}
                         bordered={false}
                         style={{ borderRadius: '12px' }}
-                        extra={
-                            <Button type='primary' icon={<PlusOutlined />} onClick={handleCreate}>
-                                {t('recruitment.create_new_plan')}
-                            </Button>
-                        }
                     >
                         <div style={{ marginBottom: '16px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                             <Input

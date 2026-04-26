@@ -87,6 +87,7 @@ const ModuleCard: FC<ModuleCardProps> = ({ title, description, icon, color, onCl
 export const ModuleSelectionPage: FC = () => {
     const navigate = useNavigate();
     const [currentRoles, setCurrentRoles] = useState<string[]>([]);
+    const [role, setRole] = useState("");
 
     useEffect(() => {
         let isMounted = true;
@@ -96,11 +97,25 @@ export const ModuleSelectionPage: FC = () => {
                 const response = await getProfile();
                 const profileData = (response.data || {}) as UserProfile & { role?: string };
                 const roleFromSingleField = String(profileData.role || '').toLowerCase();
+                setRole(roleFromSingleField)
                 const rolesFromArray = Array.isArray(profileData.roles)
                     ? profileData.roles.map((role) => String(role?.name || '').toLowerCase()).filter(Boolean)
                     : [];
                 const roles = Array.from(new Set([roleFromSingleField, ...rolesFromArray].filter(Boolean)));
+                if (roleFromSingleField === 'hr' || roleFromSingleField === 'mentor') {
+                    navigate(RouteConfig.RecruitmentDashboard.path);
+                    return;
+                }
 
+                if (roleFromSingleField === 'intern') {
+                    navigate(RouteConfig.InternLearningPath.path);
+                    return;
+                }
+
+                if (roleFromSingleField === 'director') {
+                    navigate(RouteConfig.DirectorApprovals.path);
+                    return;
+                }
                 if (isMounted) {
                     setCurrentRoles(roles);
                 }
@@ -117,7 +132,7 @@ export const ModuleSelectionPage: FC = () => {
             isMounted = false;
         };
     }, []);
-
+    
     const isIntern = currentRoles.includes('intern');
     const trainingEntryPath = isIntern ? RouteConfig.InternLearningPath.path : RouteConfig.TrainingInternList.path;
 

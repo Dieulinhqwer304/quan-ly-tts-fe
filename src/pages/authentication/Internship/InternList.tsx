@@ -284,13 +284,13 @@ export const InternList = () => {
                                 : t('internship.search_placeholder')
                         }
                         prefix={<SearchOutlined />}
-                        style={{ width: 350 }}
+                        style={{ width: 350, height: 40 }}
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
                     />
                     <Select
                         value={statusFilter}
-                        style={{ width: 160 }}
+                        style={{ width: 160, height: 40 }}
                         onChange={setStatusFilter}
                         options={[
                             { value: 'all', label: t('internship.all_statuses') },

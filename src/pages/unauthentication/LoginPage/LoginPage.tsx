@@ -9,6 +9,7 @@ import Cookies from 'js-cookie';
 import { useAuth } from '../../../contexts/AuthContext';
 import { RouteConfig } from '../../../constants';
 import { notify } from '../../../utils/notify';
+import { getProfile, UserProfile } from '../../../services/auth/profile';
 
 const { Title } = Typography;
 
@@ -35,16 +36,53 @@ export const LoginPage = () => {
         }
     });
 
+    // const onFinish = async (values: LoginSchema) => {
+    //     try {
+    //         const response = await login(values.email, values.password);
+    //         if (response.accessToken) {
+    //             Cookies.set('accessToken', response.accessToken, { path: '/' });
+    //             setIsAuthenticated(true);
+    //             notify.success('Đăng nhập thành công!');
+    //             navigate(RouteConfig.ModuleSelection.path);
+    //         }
+    //     } catch (error: any) {
+    //         notify.error(error.response?.data?.message || 'Đăng nhập thất bại!');
+    //     }
+    // };
     const onFinish = async (values: LoginSchema) => {
         try {
             const response = await login(values.email, values.password);
+
             if (response.accessToken) {
                 Cookies.set('accessToken', response.accessToken, { path: '/' });
                 setIsAuthenticated(true);
+
+                const profile = await getProfile();
+                const profileData = (profile.data || {}) as UserProfile & { role?: string };
+                const role = String(profileData.role || '').toLowerCase();
                 notify.success('Đăng nhập thành công!');
-                navigate(RouteConfig.ModuleSelection.path);
+
+                switch (role) {
+                    case 'hr':
+                        navigate(RouteConfig.RecruitmentDashboard.path);
+                        break;
+                    case 'mentor':
+                        navigate(RouteConfig.TrainingInternList.path);
+                        break;
+                    case 'intern':
+                        navigate(RouteConfig.InternLearningPath.path);
+                        break;
+                    case 'director':
+                        navigate(RouteConfig.DirectorApprovals.path);
+                        break;
+                    case 'super_admin':
+                    case 'admin':
+                    default:
+                        navigate(RouteConfig.ModuleSelection.path);
+                        break;
+                }
             }
-        } catch (error: any) {
+        } catch (error) {
             notify.error(error.response?.data?.message || 'Đăng nhập thất bại!');
         }
     };

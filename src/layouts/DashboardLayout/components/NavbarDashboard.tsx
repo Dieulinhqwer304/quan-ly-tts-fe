@@ -130,7 +130,7 @@ export const NavbarDashboard = ({ collapsed, isMobile, isLaptop, mobileOpen, onM
     const currentModule = getCurrentModule();
     const isIntern = currentRoles.includes('intern');
     const hasMentorPortalAccess = currentRoles.some((role) => ['mentor', 'admin', 'super_admin'].includes(role));
-
+    const isSuperAdmin = currentRoles.includes('super_admin');
     const recruitmentItems: MenuItem[] = [
         {
             key: 'rec-dashboard',
@@ -357,6 +357,7 @@ export const NavbarDashboard = ({ collapsed, isMobile, isLaptop, mobileOpen, onM
                 )}
             </div>
 
+           {isSuperAdmin && (
             <div style={{ padding: collapsed ? '12px 8px' : '16px 12px' }}>
                 <Button
                     type='default'
@@ -375,6 +376,7 @@ export const NavbarDashboard = ({ collapsed, isMobile, isLaptop, mobileOpen, onM
                     {!collapsed && 'Đổi phân hệ'}
                 </Button>
             </div>
+        )}
 
             <div style={{ height: 'calc(100vh - 64px - 70px - 72px)', overflowY: 'auto' }}>
                 <Menu
