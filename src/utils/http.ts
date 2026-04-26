@@ -104,6 +104,10 @@ class Http {
         // Thêm interceptor để xử lý response cho instance có authentication
         this.instance.interceptors.response.use(
             (response) => {
+
+                if (response.config.responseType === 'blob') {
+                    return response;
+                }
                 const res = response.data;
                 if (res.errorCode !== 0) {
                     if (res.errorCode === 1003) {

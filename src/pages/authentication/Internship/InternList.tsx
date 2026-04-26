@@ -6,7 +6,9 @@ import {
     MailOutlined,
     PhoneOutlined,
     CalendarOutlined,
-    StarOutlined
+    StarOutlined,
+    DeleteOutlined,
+    ExportOutlined
 } from '@ant-design/icons';
 import { Avatar, Button, Card, Empty, Input, Select, Space, Table, Tag, Typography, Tooltip } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
@@ -150,6 +152,35 @@ export const InternList = () => {
     const [internsData, setInternsData] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(false);
 
+   const exportInterns = async () => {
+    try {
+        const response = await http.get('/interns/export', {
+            responseType: 'blob'
+        });
+
+        const blob = new Blob([response.data], {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+
+        const url = window.URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'interns.xlsx';
+
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        window.URL.revokeObjectURL(url);
+
+        notify.success('Đã xuất dữ liệu thực tập sinh thành công!');
+    } catch (error: any) {
+        console.error('EXPORT ERROR:', error?.response || error);
+        notify.error(error?.response?.data?.message || 'Xuất dữ liệu thực tập sinh thất bại');
+    }
+};
+
     const fetchInterns = async () => {
         setIsLoading(true);
         try {
@@ -275,7 +306,31 @@ export const InternList = () => {
                 </Space>
             </div>
 
-            <Card bordered={false} style={{ borderRadius: '12px' }}>
+            <Card 
+              bordered={false} 
+              style={{ borderRadius: '12px' }} 
+              extra={
+                  <Button
+                      type="primary"
+                      icon={<ExportOutlined />}
+                      onClick={exportInterns}
+                      style={{
+                          borderRadius: '10px',
+                          height: '40px',
+                          padding: '0 18px',
+                          fontWeight: 600,
+                          fontSize: '15px',
+                          background: 'linear-gradient(135deg, #10b981, #059669)',
+                          border: 'none',
+                          boxShadow: '0 6px 16px rgba(16,185,129,0.35)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px'
+                      }}
+                  >
+                      Xuất Excel
+                  </Button>
+                }>
                 <div style={{ marginBottom: '16px', display: 'flex', gap: '12px' }}>
                     <Input
                         placeholder={
