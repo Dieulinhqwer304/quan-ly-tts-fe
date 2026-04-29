@@ -388,7 +388,7 @@ export const EmailTab = () => {
 
         try {
             setIsProcessing(true);
-            notify.loading({ content: 'Đang xử lý...', key: 'inviting' });
+            notify.warning("Đang xử lý...");
 
             const recipients = selectedCandsInfo.map((candidate: ICandidate) => {
                 const interview = interviews.find((i) => i.candidate?.id === candidate.id);
