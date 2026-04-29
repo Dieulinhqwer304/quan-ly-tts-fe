@@ -110,7 +110,7 @@ export const LoginPage = () => {
         <div
             style={{
                 minHeight: '100vh',
-                backgroundImage: `url('public/assets/background.png')`,
+                backgroundImage: `url('assets/background.png')`,
                 backgroundSize: 'cover',
                 objectFit: 'cover',
                 display: 'flex'
