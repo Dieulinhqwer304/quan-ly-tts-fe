@@ -17,7 +17,10 @@ import { useTranslation } from 'react-i18next';
 import { RouteConfig } from '../../../constants';
 import { http } from '../../../utils/http';
 import { getProfile } from '../../../services/auth/profile';
-import { getPhase1ModuleEvaluations, Phase1ModuleEvaluationSummary } from '../../../services/Internship/moduleAssessments';
+import {
+    getPhase1ModuleEvaluations,
+    Phase1ModuleEvaluationSummary
+} from '../../../services/Internship/moduleAssessments';
 
 import { InternModal } from './components/InternModal';
 import { PlusOutlined } from '@ant-design/icons';
@@ -152,40 +155,46 @@ export const InternList = () => {
     const [internsData, setInternsData] = useState<any>(null);
     const [isLoading, setIsLoading] = useState(false);
 
-   const exportInterns = async () => {
-    try {
-        const response = await http.get('/interns/export', {
-            responseType: 'blob'
-        });
+    const exportInterns = async () => {
+        try {
+            const response = await http.get('/interns/export', {
+                responseType: 'blob'
+            });
 
-        const blob = new Blob([response.data], {
-            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        });
+            const blob = new Blob([response.data], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            });
 
-        const url = window.URL.createObjectURL(blob);
+            const url = window.URL.createObjectURL(blob);
 
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'interns.xlsx';
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'interns.xlsx';
 
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
 
-        window.URL.revokeObjectURL(url);
+            window.URL.revokeObjectURL(url);
 
-        notify.success('Đã xuất dữ liệu thực tập sinh thành công!');
-    } catch (error: any) {
-        console.error('EXPORT ERROR:', error?.response || error);
-        notify.error(error?.response?.data?.message || 'Xuất dữ liệu thực tập sinh thất bại');
-    }
-};
+            notify.success('Đã xuất dữ liệu thực tập sinh thành công!');
+        } catch (error: any) {
+            console.error('EXPORT ERROR:', error?.response || error);
+            notify.error(error?.response?.data?.message || 'Xuất dữ liệu thực tập sinh thất bại');
+        }
+    };
 
     const fetchInterns = async () => {
         setIsLoading(true);
         try {
             const res = await http.get('/interns');
-            const records = Array.isArray(res?.hits) ? res.hits : Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+            const records = Array.isArray(res?.hits)
+                ? res.hits
+                : Array.isArray(res?.data)
+                  ? res.data
+                  : Array.isArray(res)
+                    ? res
+                    : [];
 
             if (isMentorView && records.length) {
                 const recordsWithPhase1Summary = await attachPhase1SummaryToInterns(records);
@@ -296,31 +305,33 @@ export const InternList = () => {
                         {isMentorView ? t('menu.evaluations') : t('internship.management')}
                     </Title>
                 </div>
-                  <Button
-                      type="primary"
-                      icon={<ExportOutlined />}
-                      onClick={exportInterns}
-                      style={{
-                          borderRadius: '10px',
-                          height: '40px',
-                          padding: '0 18px',
-                          fontWeight: 600,
-                          fontSize: '15px',
-                          background: 'linear-gradient(135deg, #10b981, #059669)',
-                          border: 'none',
-                          boxShadow: '0 6px 16px rgba(16,185,129,0.35)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px'
-                      }}
-                  >
-                      Xuất Excel
-                  </Button>
+                {!isMentorView ? (
+                    <Button
+                        type='primary'
+                        icon={<ExportOutlined />}
+                        onClick={exportInterns}
+                        style={{
+                            borderRadius: '10px',
+                            height: '40px',
+                            padding: '0 18px',
+                            fontWeight: 600,
+                            fontSize: '15px',
+                            background: 'linear-gradient(135deg, #10b981, #059669)',
+                            border: 'none',
+                            boxShadow: '0 6px 16px rgba(16,185,129,0.35)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px'
+                        }}
+                    >
+                        Xuất Excel
+                    </Button>
+                ) : (
+                    <div></div>
+                )}
             </div>
 
-            <Card 
-              bordered={false} 
-              style={{ borderRadius: '12px' }}>
+            <Card bordered={false} style={{ borderRadius: '12px' }}>
                 <div style={{ marginBottom: '16px', display: 'flex', gap: '12px' }}>
                     <Input
                         placeholder={
@@ -403,7 +414,9 @@ export const InternList = () => {
                                   }
                                 : null,
                             {
-                                title: isTrainingModulePage ? t('internship.mentor_column') : t('internship.track_mentor'),
+                                title: isTrainingModulePage
+                                    ? t('internship.mentor_column')
+                                    : t('internship.track_mentor'),
                                 key: 'track',
                                 render: (_: any, record: any) =>
                                     isTrainingModulePage ? (
@@ -443,7 +456,9 @@ export const InternList = () => {
                                           const phase1Summary = record.phase1Summary as InternPhase1Summary | null;
                                           const hasAverageScore =
                                               phase1Summary?.isAverageReady && phase1Summary?.averageScore != null;
-                                          const displayScore = hasAverageScore ? phase1Summary?.averageScore : e?.overallScore;
+                                          const displayScore = hasAverageScore
+                                              ? phase1Summary?.averageScore
+                                              : e?.overallScore;
                                           const displayDate = phase1Summary?.evaluationDate || e?.evaluationDate;
 
                                           if (displayScore != null) {
