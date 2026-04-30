@@ -522,6 +522,25 @@ export const MentorLearningPath = () => {
         setExistingDocumentUrls((currentUrls) => currentUrls.filter((_, index) => index !== targetIndex));
     };
 
+    const handleDownload = (url: string) => {
+        if (!url) return;
+
+        const downloadUrl = url.replace('/upload/', '/upload/fl_attachment/');
+        const rawName = url.split('/').pop() || 'file';
+        
+        console.log(rawName)
+        const cleanName = rawName.split('?')[0];
+
+        const fileName = decodeURIComponent(cleanName);
+
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = fileName;
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
     const uploadDocumentFile = async (file: File): Promise<string> => {
         const formData = new FormData();
         formData.append('file', file);
@@ -531,7 +550,7 @@ export const MentorLearningPath = () => {
         });
 
         const url = res?.url || res?.data?.url;
-        
+
         if (!url) throw new Error('Upload thất bại');
         return url;
     };
@@ -1109,7 +1128,7 @@ export const MentorLearningPath = () => {
                                                 maxWidth: 'calc(100% - 40px)',
                                                 justifyContent: 'flex-start'
                                             }}
-                                            onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}
+                                            onClick={() => handleDownload(url)}
                                         >
                                             <span
                                                 style={{
