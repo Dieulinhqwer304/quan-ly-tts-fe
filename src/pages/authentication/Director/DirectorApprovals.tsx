@@ -242,12 +242,12 @@ export const DirectorApprovals = () => {
                         style={{ marginBottom: 12 }}
                     />
 
-                    <Select
+                    {/* <Select
                         value={'Recruitment' as ApprovalType}
                         disabled
                         style={{ width: '100%' }}
                         options={[{ value: 'Recruitment', label: 'Kế hoạch tuyển dụng' }]}
-                    />
+                    /> */}
                 </div>
 
                 {isLoading ? (
