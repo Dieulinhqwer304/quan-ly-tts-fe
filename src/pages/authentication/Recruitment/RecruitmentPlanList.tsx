@@ -104,9 +104,23 @@ export const RecruitmentPlanList = () => {
         setIsModalOpen(true);
     };
 
-    const handleMenuClick = (e: any, record: RecruitmentPlan) => {
+    const handleMenuClick = async (e: any, record: RecruitmentPlan) => {
         if (e.key === 'edit') {
             handleEdit(record);
+        } else if (e.key === 'closed') {
+            if (e.key === 'closed') {
+                try {
+                    await http.patch(`/recruitment-plans/${record.id}`, {
+                        status: 'closed'
+                    });
+
+                    notify.success('Đã đóng kế hoạch');
+                    fetchPlans();
+                } catch (error) {
+                    console.error(error);
+                    notify.error('Đóng kế hoạch thất bại');
+                }
+            }
         } else if (e.key === 'view') {
             handleView(record);
         } else if (e.key === 'view_adjustment_request') {
@@ -150,7 +164,11 @@ export const RecruitmentPlanList = () => {
 
         if (status === 'active') {
             return {
-                items: [{ key: 'view', label: t('common.view') }],
+                items: [
+                    { key: 'view', label: t('common.view') },
+                    { type: 'divider' },
+                    { key: 'closed', label: t('common.close'), danger: true }
+                ],
                 onClick: (e) => handleMenuClick(e, record)
             };
         }
@@ -324,7 +342,7 @@ export const RecruitmentPlanList = () => {
 
     return (
         <div style={{ padding: '24px' }}>
-           <div
+            <div
                 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}
             >
                 <div>
@@ -333,19 +351,15 @@ export const RecruitmentPlanList = () => {
                     </Title>
                     {/* <Text type='secondary'>{t('recruitment.job_management_desc')}</Text> */}
                 </div>
-               
 
                 <Button type='primary' icon={<PlusOutlined />} onClick={handleCreate}>
-                                {t('recruitment.create_new_plan')}
+                    {t('recruitment.create_new_plan')}
                 </Button>
             </div>
 
             <Row gutter={24}>
                 <Col xs={24} lg={24}>
-                    <Card
-                        bordered={false}
-                        style={{ borderRadius: '12px' }}
-                    >
+                    <Card bordered={false} style={{ borderRadius: '12px' }}>
                         <div style={{ marginBottom: '16px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                             <Input
                                 prefix={<SearchOutlined />}
