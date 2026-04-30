@@ -690,6 +690,7 @@ export const InternList = () => {
                 viewOnly={isViewOnly}
                 hideLearningPathSelection={isRecruitmentInternPage}
                 hideTrackField={isTrainingInternPage}
+                hideOnHoldStatus={isTrainingInternPage}
                 mentorScopedEdit={canMentorScopedEdit}
             />
         </div>
