@@ -300,15 +300,18 @@ export const InternModal = ({
                                     onChange={onLearningPathChange}
                                     options={learningPaths.map((lp) => ({
                                         value: lp.id,
-                                        label: `${lp.title} (${lp.track})`
+                                        label: hideTrackField ? lp.title : `${lp.title} (${lp.track})`
                                     }))}
                                 />
                             </Form.Item>
                         </Col>
                     )}
-                    {hideLearningPathSelection ? (
-                        <div></div>
-                    ) : (
+                    {!hideLearningPathSelection && hideTrackField ? (
+                        <Form.Item name='track' hidden>
+                            <Input />
+                        </Form.Item>
+                    ) : null}
+                    {!hideLearningPathSelection && !hideTrackField ? (
                         <Col xs={24} md={hideLearningPathSelection ? 24 : 12}>
                             <Form.Item
                                 label={t('internship.track')}
@@ -322,7 +325,7 @@ export const InternModal = ({
                                 />
                             </Form.Item>
                         </Col>
-                    )}
+                    ) : null}
                 </Row>
 
                 <Row gutter={16}>

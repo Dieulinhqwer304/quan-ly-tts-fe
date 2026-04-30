@@ -941,7 +941,7 @@ export const MentorLearningPath = () => {
           <Form.Item label='Tên lộ trình' name='title' rules={[{ required: true, message: 'Bắt buộc' }]}>
             <Input />
           </Form.Item>
-          <Form.Item label='Track' name='track' rules={[{ required: true, message: 'Bắt buộc' }]}>
+          <Form.Item name='track' hidden>
             <Input />
           </Form.Item>
           <Form.Item label='Mô tả' name='description'>
