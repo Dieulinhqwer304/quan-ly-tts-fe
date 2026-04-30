@@ -239,7 +239,6 @@ export const RecruitmentPlanModal = ({
                 disabled={viewOnly}
                 initialValues={{
                     status: 'draft',
-                    positions: [{ department: 'Engineering' }]
                 }}
             >
                 <Row gutter={24}>
@@ -311,7 +310,7 @@ export const RecruitmentPlanModal = ({
                                                             { required: true, message: t('common.required_field') }
                                                         ]}
                                                     >
-                                                        <Input placeholder='VD: Frontend Developer Intern' />
+                                                        <Input style={{ height: 40 }} placeholder='VD: Frontend Developer Intern' />
                                                     </Form.Item>
                                                 </Col>
                                                 <Col xs={24} md={12}>
@@ -325,7 +324,7 @@ export const RecruitmentPlanModal = ({
                                                     >
                                                         <InputNumber
                                                             min={1}
-                                                            style={{ width: '100%' }}
+                                                            style={{ width: '100%', height: 40 }}
                                                             placeholder='5'
                                                             type='number'
                                                         />

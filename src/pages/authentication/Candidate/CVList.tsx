@@ -261,10 +261,13 @@ export const CVList = () => {
         setIsConvertModalOpen(true);
     };
 
-    const rowSelection = {
-        selectedRowKeys,
-        onChange: (keys: React.Key[]) => setSelectedRowKeys(keys)
-    };
+    const rowSelection =
+        activeTab === 'cv_dat'
+            ? undefined
+            : {
+                  selectedRowKeys,
+                  onChange: (keys: React.Key[]) => setSelectedRowKeys(keys)
+              };
 
     const columns: ColumnsType<Candidate> = [
         {
@@ -444,7 +447,7 @@ export const CVList = () => {
     };
 
     const bulkActions = BULK_ACTIONS_BY_TAB[activeTab] || [];
-    
+
     return (
         <div style={{ padding: '24px' }}>
             <div

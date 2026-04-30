@@ -32,6 +32,16 @@ const { Text } = Typography;
 const START_HOUR = 9;
 const END_HOUR = 17;
 const HOURS = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => START_HOUR + i);
+const isWeekend = (d: Dayjs) => d.day() === 0 || d.day() === 6;
+
+const moveToNextWorkingDay = (d: Dayjs) => {
+    const next = d.add(1, 'day');
+
+    if (next.day() === 6) return next.add(2, 'day');
+    if (next.day() === 0) return next.add(1, 'day');
+
+    return next;
+};
 
 interface ICandidate {
     id: string;
@@ -271,6 +281,10 @@ export const ScheduleTab = () => {
         let current = start.startOf('day');
 
         while (current.isBefore(end)) {
+            if (isWeekend(current)) {
+                current = moveToNextWorkingDay(current);
+                continue;
+            }
             const dayStart = current.hour(START_HOUR).minute(0);
             const dayEnd = current.hour(END_HOUR).minute(0);
 
@@ -290,7 +304,8 @@ export const ScheduleTab = () => {
                 total += minutes;
             }
 
-            current = current.add(1, 'day');
+            // current = current.add(1, 'day');
+            current = moveToNextWorkingDay(current);
         }
 
         return total;
@@ -357,9 +372,7 @@ export const ScheduleTab = () => {
         }
 
         const [start, end] = timeRange;
-
         const now = dayjs();
-        let safeStart = start;
 
         const roundTo5 = (d: Dayjs) => {
             const m = d.minute();
@@ -367,21 +380,24 @@ export const ScheduleTab = () => {
             return d.minute(rounded).second(0);
         };
 
+        let safeStart = start;
+
         if (safeStart.isSame(now, 'day') && safeStart.isBefore(now)) {
             safeStart = roundTo5(now);
         }
 
         const selected = candidates.filter(
-            (c) => selectedCandidates.includes(c.id) && !schedule.some((ev) => ev.candidate?.id === c.id)
+            (c) =>
+                selectedCandidates.includes(c.id) &&
+                !schedule.some((ev) => ev.candidate?.id === c.id && ev.status !== 'cancelled')
         );
 
         if (!selected.length) {
-            notify.warning('Tất cả ứng viên được chọn đã được xếp lịch trước đó');
+            notify.warning('Tất cả ứng viên đã có lịch');
             return;
         }
 
         const workingTime = calculateWorkingMinutes(start, end);
-
         const totalTime = selected.length * duration + (selected.length - 1) * interval;
 
         if (workingTime < totalTime) {
@@ -389,12 +405,16 @@ export const ScheduleTab = () => {
             return;
         }
 
-        let hasConflict = false;
         const result: any[] = [];
+
         const isConflictAll = (start: Dayjs, end: Dayjs) => {
-            return [...schedule.filter((ev) => ev.status !== 'cancelled'), ...result].some((ev) => {
+            return [...schedule, ...result].some((ev) => {
+                if (ev.status === 'cancelled') return false;
+                if (department && ev.candidate?.job?.department !== department) return false;
+
                 const s = dayjs(ev.start);
                 const e = dayjs(ev.end);
+
                 return start.isBefore(e) && end.isAfter(s);
             });
         };
@@ -403,8 +423,13 @@ export const ScheduleTab = () => {
             let current = safeStart.clone();
 
             while (current.isBefore(end)) {
-                if (current.isSame(dayjs(), 'day') && current.isBefore(dayjs())) {
-                    current = dayjs().add(5, 'minute');
+                if (isWeekend(current)) {
+                    current = moveToNextWorkingDay(current).hour(START_HOUR).minute(0);
+                    continue;
+                }
+
+                if (current.isSame(now, 'day') && current.isBefore(now)) {
+                    current = roundTo5(now);
                     continue;
                 }
 
@@ -414,12 +439,11 @@ export const ScheduleTab = () => {
                 }
 
                 if (current.hour() >= END_HOUR) {
-                    current = current.add(1, 'day').hour(START_HOUR).minute(0);
+                    current = moveToNextWorkingDay(current).hour(START_HOUR).minute(0);
                     continue;
                 }
 
                 const currentM = toMinutes(current);
-
                 if (currentM >= LUNCH_START && currentM < LUNCH_END) {
                     current = current.hour(13).minute(30);
                     continue;
@@ -427,21 +451,13 @@ export const ScheduleTab = () => {
 
                 const endTime = current.add(duration, 'minute');
 
-                if (endTime.hour() >= END_HOUR) {
-                    current = current.add(1, 'day').hour(START_HOUR).minute(0);
+                const endOfDay = current.hour(END_HOUR).minute(0);
+                if (endTime.isAfter(endOfDay)) {
+                    current = moveToNextWorkingDay(current).hour(START_HOUR).minute(0);
                     continue;
                 }
 
-                const nextStart = endTime.add(interval, 'minute');
-
-                const isBlocked = [...schedule.filter((ev) => ev.status !== 'cancelled'), ...result].some((ev) => {
-                    const s = dayjs(ev.start);
-                    const e = dayjs(ev.end);
-
-                    return current.isBefore(e.add(interval, 'minute')) && nextStart.isAfter(s);
-                });
-
-                if (isBlocked) {
+                if (isConflictAll(current, endTime)) {
                     current = current.add(5, 'minute');
                     continue;
                 }
@@ -457,13 +473,10 @@ export const ScheduleTab = () => {
                 break;
             }
         }
+
         if (!result.length) {
             notify.error('Không tìm được khung giờ phù hợp');
             return;
-        }
-
-        if (hasConflict) {
-            notify.warning('Một số khung giờ bị trùng, hệ thống đã tự động dời lịch');
         }
 
         try {
@@ -483,9 +496,7 @@ export const ScheduleTab = () => {
                 )
             );
 
-            const res = await http.get('/interviews');
-            setSchedule(res?.hits || []);
-
+            await reloadAll();
             setCurrentWeek(start);
 
             notify.success('Xếp lịch thành công');

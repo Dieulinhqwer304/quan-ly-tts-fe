@@ -116,7 +116,8 @@
         "internship_period": "Thời gian thực tập",
         "select_mentor": "Chọn người hướng dẫn",
         "select_track": "Chọn chuyên ngành",
-        "all_tracks": "Tất cả chuyên ngành"
+        "all_tracks": "Tất cả chuyên ngành",
+        "on_hold": "Tạm dừng"
     },
     "common": {
         "loading": "Đang tải...",

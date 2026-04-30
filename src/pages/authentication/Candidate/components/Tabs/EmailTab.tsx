@@ -259,7 +259,7 @@ export const EmailTab = () => {
             }
 
             case 'invited': {
-                const ids = interviews.filter((i) => i.status === 'scheduled').map((i) => i.candidate?.id);
+                const ids = interviews.filter((i) => i.status === 'scheduled' && !i.isSent).map((i) => i.candidate?.id);
 
                 return all.filter((c) => ids.includes(c.id));
             }

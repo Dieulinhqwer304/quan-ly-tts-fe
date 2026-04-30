@@ -243,7 +243,7 @@ export const InternList = () => {
 
     const handleEdit = (record: any) => {
         if (!location.pathname.startsWith(RouteConfig.TrainingInternList.path)) {
-            notify.info(`Đang chỉnh sửa: ${record?.user?.fullName}`);
+            // notify.info(`Đang chỉnh sửa: ${record?.user?.fullName}`);
         }
         setEditingIntern(record);
         setIsViewOnly(false);
@@ -252,7 +252,7 @@ export const InternList = () => {
 
     const handleView = (record: any) => {
         if (!location.pathname.startsWith(RouteConfig.TrainingInternList.path)) {
-            notify.info(`Xem thông tin: ${record?.user?.fullName}`);
+            // notify.info(`Xem thông tin: ${record?.user?.fullName}`);
         }
         setEditingIntern(record);
         setIsViewOnly(true);

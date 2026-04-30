@@ -115,7 +115,8 @@
         "internship_period": "Internship Period",
         "select_mentor": "Select Mentor",
         "select_track": "Select Track",
-        "all_tracks": "All Tracks"
+        "all_tracks": "All Tracks",
+        "on_hold": "On Hold"
     },
     "common": {
         "actions": "Actions",

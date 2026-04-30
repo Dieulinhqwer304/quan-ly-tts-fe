@@ -177,7 +177,6 @@ export const RecruitmentPlanList = () => {
             return {
                 items: [
                     { key: 'view', label: t('common.view') },
-                    { key: 'delete', label: t('common.delete'), danger: true }
                 ],
                 onClick: (e) => handleMenuClick(e, record)
             };
