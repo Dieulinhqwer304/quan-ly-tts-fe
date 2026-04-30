@@ -242,14 +242,18 @@ export const InternList = () => {
     };
 
     const handleEdit = (record: any) => {
-        notify.info(`Đang chỉnh sửa: ${record?.user?.fullName}`);
+        if (!location.pathname.startsWith(RouteConfig.TrainingInternList.path)) {
+            notify.info(`Đang chỉnh sửa: ${record?.user?.fullName}`);
+        }
         setEditingIntern(record);
         setIsViewOnly(false);
         setIsModalOpen(true);
     };
 
     const handleView = (record: any) => {
-        notify.info(`Xem thông tin: ${record?.user?.fullName}`);
+        if (!location.pathname.startsWith(RouteConfig.TrainingInternList.path)) {
+            notify.info(`Xem thông tin: ${record?.user?.fullName}`);
+        }
         setEditingIntern(record);
         setIsViewOnly(true);
         setIsModalOpen(true);
@@ -375,7 +379,7 @@ export const InternList = () => {
                                                 {user?.fullName}
                                             </Text>
                                             <Text type='secondary' style={{ fontSize: '12px' }}>
-                                                {user?.email || record.track || 'Thực tập sinh'}
+                                                {user?.email || (isTrainingModulePage ? 'Thực tập sinh' : record.track) || 'Thực tập sinh'}
                                             </Text>
                                         </div>
                                     </Space>
@@ -686,6 +690,7 @@ export const InternList = () => {
                 viewOnly={isViewOnly}
                 hideLearningPathSelection={isRecruitmentInternPage}
                 hideTrackField={isTrainingInternPage}
+                hideOnHoldStatus={isTrainingInternPage}
                 mentorScopedEdit={canMentorScopedEdit}
             />
         </div>
