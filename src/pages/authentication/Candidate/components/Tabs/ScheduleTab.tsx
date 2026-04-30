@@ -34,6 +34,31 @@ const END_HOUR = 17;
 const HOURS = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => START_HOUR + i);
 const isWeekend = (d: Dayjs) => d.day() === 0 || d.day() === 6;
 
+const toMinutes = (d: Dayjs) => d.hour() * 60 + d.minute();
+
+const normalizeToWorkingTime = (d: Dayjs): Dayjs => {
+    const current = d.clone();
+
+    if (isWeekend(current)) {
+        return moveToNextWorkingDay(current).hour(START_HOUR).minute(0);
+    }
+
+    if (current.hour() < START_HOUR) {
+        return current.hour(START_HOUR).minute(0);
+    }
+
+    if (current.hour() >= END_HOUR) {
+        return moveToNextWorkingDay(current).hour(START_HOUR).minute(0);
+    }
+
+    const m = toMinutes(current);
+    if (m >= LUNCH_START && m < LUNCH_END) {
+        return current.hour(13).minute(30);
+    }
+
+    return current;
+};
+
 const moveToNextWorkingDay = (d: Dayjs) => {
     const next = d.add(1, 'day');
 
@@ -199,7 +224,7 @@ export const ScheduleTab = () => {
 
     const getCandidateSchedules = (candidateId: string) => {
         return schedule
-            .filter((ev) => ev.candidate?.id === candidateId && ev.status !== 'cancelled')
+            .filter((ev) => ev.candidate?.id === candidateId)
             .sort((a, b) => dayjs(a.start).valueOf() - dayjs(b.start).valueOf());
     };
 
@@ -236,6 +261,7 @@ export const ScheduleTab = () => {
                     await http.patch(`/interviews/${event.id}/status`, {
                         status: 'cancelled'
                     });
+                    setSchedule((prev) => prev.map((ev) => (ev.id === event.id ? { ...ev, status: 'cancelled' } : ev)));
 
                     notify.success('Đã hủy lịch phỏng vấn');
                     await reloadAll();
@@ -251,6 +277,11 @@ export const ScheduleTab = () => {
     const toMinutes = (d: Dayjs) => d.hour() * 60 + d.minute();
 
     const fromMinutes = (m: number, base: Dayjs) => base.hour(Math.floor(m / 60)).minute(m % 60);
+
+    const getCandidateStatus = (candidateId: string) => {
+        const ev = schedule.find((e) => e.candidate?.id === candidateId);
+        return ev?.status;
+    };
 
     const isCandidateScheduled = (candidateId: string) => {
         return schedule.some(
@@ -419,37 +450,13 @@ export const ScheduleTab = () => {
             });
         };
 
+        let current = safeStart.clone();
+
         for (const c of selected) {
-            let current = safeStart.clone();
-
             while (current.isBefore(end)) {
-                if (isWeekend(current)) {
-                    current = moveToNextWorkingDay(current).hour(START_HOUR).minute(0);
-                    continue;
-                }
+                current = normalizeToWorkingTime(current);
 
-                if (current.isSame(now, 'day') && current.isBefore(now)) {
-                    current = roundTo5(now);
-                    continue;
-                }
-
-                if (current.hour() < START_HOUR) {
-                    current = current.hour(START_HOUR).minute(0);
-                    continue;
-                }
-
-                if (current.hour() >= END_HOUR) {
-                    current = moveToNextWorkingDay(current).hour(START_HOUR).minute(0);
-                    continue;
-                }
-
-                const currentM = toMinutes(current);
-                if (currentM >= LUNCH_START && currentM < LUNCH_END) {
-                    current = current.hour(13).minute(30);
-                    continue;
-                }
-
-                const endTime = current.add(duration, 'minute');
+                const endTime = current.clone().add(duration, 'minute');
 
                 const endOfDay = current.hour(END_HOUR).minute(0);
                 if (endTime.isAfter(endOfDay)) {
@@ -469,6 +476,8 @@ export const ScheduleTab = () => {
                     start: current.toDate(),
                     end: endTime.toDate()
                 });
+
+                current = normalizeToWorkingTime(endTime.add(interval, 'minute'));
 
                 break;
             }
@@ -800,8 +809,14 @@ export const ScheduleTab = () => {
                                         opacity: isCandidateScheduled(item.id) ? 0.5 : 1
                                     }}
                                     onClick={() => {
-                                        if (isCandidateScheduled(item.id)) {
-                                            notify.warning('Ứng viên này đã có lịch phỏng vấn');
+                                        const status = getCandidateStatus(item.id);
+
+                                        if (status) {
+                                            if (status === 'cancelled') {
+                                                notify.warning('Ứng viên đã hủy lịch phỏng vấn');
+                                            } else {
+                                                notify.warning('Ứng viên này đã có lịch phỏng vấn');
+                                            }
                                             return;
                                         }
 
@@ -827,14 +842,19 @@ export const ScheduleTab = () => {
                                     </div>
                                     {(() => {
                                         const events = getCandidateSchedules(item.id);
-
                                         if (!events.length) return null;
 
-                                        const first = dayjs(events[0].start);
+                                        const first = events[0];
+                                        const firstTime = dayjs(first.start);
+
+                                        let color = 'blue';
+
+                                        if (first.status === 'completed') color = 'green';
+                                        if (first.status === 'cancelled') color = 'red';
 
                                         return (
                                             <Tag
-                                                color='blue'
+                                                color={color}
                                                 style={{
                                                     position: 'absolute',
                                                     top: 8,
@@ -842,8 +862,17 @@ export const ScheduleTab = () => {
                                                     borderRadius: 12
                                                 }}
                                             >
-                                                <CalendarTwoTone style={{ fontSize: 14 }} />{' '}
-                                                {first.format('DD/MM HH:mm')}
+                                                <CalendarTwoTone
+                                                    twoToneColor={
+                                                        first.status === 'cancelled'
+                                                            ? '#ff4d4f'
+                                                            : first.status === 'completed'
+                                                              ? '#52c41a'
+                                                              : '#1890ff'
+                                                    }
+                                                    style={{ fontSize: 14 }}
+                                                />{' '}
+                                                {firstTime.format('DD/MM HH:mm')}
                                                 {events.length > 1 && ` (+${events.length - 1})`}
                                             </Tag>
                                         );
