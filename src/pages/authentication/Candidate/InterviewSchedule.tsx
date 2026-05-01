@@ -18,6 +18,7 @@ export const InterviewSchedule = () => {
             <Tabs
                 activeKey={mainTab}
                 onChange={(k) => setMainTab(k as any)}
+                destroyInactiveTabPane
                 items={[
                     {
                         key: 'schedule',

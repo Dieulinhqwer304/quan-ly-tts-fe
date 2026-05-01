@@ -1,5 +1,6 @@
 import {
     CalendarOutlined,
+    CalendarTwoTone,
     EditOutlined,
     MailOutlined,
     SaveOutlined,
@@ -251,24 +252,32 @@ export const EmailTab = () => {
 
         const all = candidatesData.data || [];
 
+        const getInterview = (id: string) => interviews.find((i) => i.candidate?.id === id);
+
         switch (activeTab) {
-            case 'sent_mail': {
-                const ids = interviews.filter((i) => i.isSent).map((i) => i.candidate?.id);
+            case 'sent_mail':
+                return all.filter((c) => {
+                    const i = getInterview(c.id);
+                    return i?.sendMail !== null && i?.sendMail !== undefined;
+                });
 
-                return all.filter((c) => ids.includes(c.id));
-            }
-
-            case 'invited': {
-                const ids = interviews.filter((i) => i.status === 'scheduled' && !i.isSent).map((i) => i.candidate?.id);
-
-                return all.filter((c) => ids.includes(c.id));
-            }
+            case 'invited':
+                return all.filter((c) => {
+                    const i = getInterview(c.id);
+                    return c.status === 'interview_scheduled' && !(i?.status === 'cancelled');
+                });
 
             case 'rejected':
-                return all.filter((c) => c.status === 'rejected');
+                return all.filter((c) => {
+                    const i = getInterview(c.id);
+                    return c.status === 'rejected_interview' && !(i?.status === 'cancelled');
+                });
 
             case 'offer':
-                return all.filter((c) => c.status === 'offer');
+                return all.filter((c) => {
+                    const i = getInterview(c.id);
+                    return c.status === 'offer' && !(i?.status === 'cancelled');
+                });
 
             default:
                 return all;
@@ -277,8 +286,9 @@ export const EmailTab = () => {
 
     const validSelectedCandidates = selectedCandidates.filter((id) => {
         const interview = interviews.find((i) => i.candidate?.id === id);
+        const candidate = candidatesData?.data?.find((c) => c.id === id);
 
-        return !(interview?.isSent || ['completed', 'cancelled'].includes(interview?.status));
+        return !(interview?.sendMail === candidate?.status || ['cancelled'].includes(interview?.status));
     });
 
     const fetchCandidates = useCallback(async () => {
@@ -320,18 +330,32 @@ export const EmailTab = () => {
     const getCount = (key: string) => {
         const all = candidatesData?.data || [];
 
+        const getInterview = (id: string) => interviews.find((i) => i.candidate?.id === id);
+
         switch (key) {
             case 'sent_mail':
-                return interviews.filter((i) => i.isSent).length;
+                return all.filter((c) => {
+                    const i = getInterview(c.id);
+                    return i?.sendMail !== null && i?.sendMail !== undefined;
+                }).length;
 
             case 'invited':
-                return interviews.filter((i) => i.status === 'scheduled').length;
+                return all.filter((c) => {
+                    const i = getInterview(c.id);
+                    return c.status === 'interview_scheduled' && !(i?.status === 'cancelled');
+                }).length;
 
             case 'rejected':
-                return all.filter((c) => c.status === 'rejected').length;
+                return all.filter((c) => {
+                    const i = getInterview(c.id);
+                    return c.status === 'rejected_interview' && !(i?.status === 'cancelled');
+                }).length;
 
             case 'offer':
-                return all.filter((c) => c.status === 'offer').length;
+                return all.filter((c) => {
+                    const i = getInterview(c.id);
+                    return c.status === 'offer' && !(i?.status === 'cancelled');
+                }).length;
 
             case 'all':
                 return all.length;
@@ -388,7 +412,7 @@ export const EmailTab = () => {
 
         try {
             setIsProcessing(true);
-            notify.warning("Đang xử lý...");
+            notify.warning('Đang xử lý...');
 
             const recipients = selectedCandsInfo.map((candidate: ICandidate) => {
                 const interview = interviews.find((i) => i.candidate?.id === candidate.id);
@@ -416,6 +440,7 @@ export const EmailTab = () => {
                     interviewDate: interview.interviewDate,
                     interviewTime: interview.interviewTime,
                     interviewId: interview.id,
+                    candidateStatus: candidate.status,
                     duration: String(interview.durationMinutes || ''),
                     format: formatText,
                     location: interview.infoMeeting
@@ -497,6 +522,33 @@ export const EmailTab = () => {
         setSelectedCandidates([]);
     }, [activeTab]);
 
+    const renderSentMailTag = (interview: any) => {
+        if (!interview) return null;
+
+        const { sendMail, status } = interview;
+
+        if (sendMail === 'interview_scheduled') {
+            if (status === 'completed') {
+                return <Tag color='green'>Đã xác nhận PV</Tag>;
+            }
+            if (status === 'cancelled') {
+                return <Tag color='orange'>Đã từ chối PV</Tag>;
+            }
+
+            return <Tag color='blue'>Đã gửi thư mời PV</Tag>;
+        }
+
+        if (sendMail === 'offer') {
+            return <Tag color='green'>Đã gửi Offer</Tag>;
+        }
+
+        if (sendMail === 'rejected_interview') {
+            return <Tag color='red'>Đã gửi từ chối</Tag>;
+        }
+
+        return null;
+    };
+
     return (
         <Row gutter={24}>
             <Col xs={24} lg={9}>
@@ -562,8 +614,27 @@ export const EmailTab = () => {
                                 dataSource={candidates}
                                 renderItem={(item: ICandidate) => {
                                     const interview = interviews.find((i) => i.candidate?.id === item.id);
-                                    const isDisabled =
-                                        interview?.isSent || ['completed', 'cancelled'].includes(interview?.status);
+                                    const isDisabled = (() => {
+                                        if (!interview) return true;
+
+                                        if (['cancelled'].includes(interview.status)) return true;
+
+                                        if (activeTab === 'sent_mail') return true;
+
+                                        switch (activeTab) {
+                                            case 'invited':
+                                                return interview.sendMail === 'interview_scheduled';
+
+                                            case 'rejected':
+                                                return interview.sendMail === 'rejected_interview';
+
+                                            case 'offer':
+                                                return interview.sendMail === 'offer';
+
+                                            default:
+                                                return false;
+                                        }
+                                    })();
                                     return (
                                         <List.Item
                                             style={{
@@ -615,16 +686,13 @@ export const EmailTab = () => {
                                                                 {item.fullName || item.name}
                                                             </Text>
                                                         </div>
-                                                        <div>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                                             {activeTab === 'sent_mail' && (
-                                                                <div style={{ marginTop: 4 }}>
-                                                                    {interview?.status === 'completed' && (
-                                                                        <Tag color='green'>Đã xác nhận</Tag>
-                                                                    )}
-                                                                    {interview?.status === 'cancelled' && (
-                                                                        <Tag color='red'>Đã từ chối</Tag>
-                                                                    )}
-                                                                </div>
+                                                                <>
+                                                                    <CalendarTwoTone twoToneColor='#1677ff' />
+
+                                                                    {renderSentMailTag(interview)}
+                                                                </>
                                                             )}
                                                         </div>
                                                     </div>

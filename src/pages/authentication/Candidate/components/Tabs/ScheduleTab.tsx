@@ -498,7 +498,7 @@ export const ScheduleTab = () => {
                         interviewTime: dayjs(item.start).format('HH:mm'),
                         durationMinutes: duration,
                         location: '',
-                        infoMeeting: 'Không có thông tin',
+                        infoMeeting: 'Tầng 6, IC Building, 82 Duy Tân, Phường Cầu Giấy, Hà Nội, Việt Nam',
                         start: item.start,
                         end: item.end
                     })
