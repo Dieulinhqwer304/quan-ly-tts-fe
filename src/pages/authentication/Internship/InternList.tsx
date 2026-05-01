@@ -33,16 +33,26 @@ const normalizeInternStatus = (status?: string): 'active' | 'completed' | 'termi
         .trim()
         .toLowerCase();
     const lastToken = normalized.split('.').pop() || '';
-    const normalizedToken = lastToken.replace(/[\s-]+/g, '_');
+    const normalizedToken = lastToken
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\u0111/g, 'd')
+        .replace(/[\s-]+/g, '_');
 
     if (!normalized) return '';
-    if (normalizedToken === 'active') return 'active';
-    if (normalizedToken === 'completed') return 'completed';
-    if (normalizedToken === 'terminated' || normalizedToken === 'dropped') return 'terminated';
-    if (normalizedToken === 'on_hold' || normalizedToken === 'onhold') return 'on_hold';
+    if (normalizedToken === 'active' || normalizedToken === 'dang_hoat_dong') return 'active';
+    if (normalizedToken === 'completed' || normalizedToken === 'da_hoan_thanh') return 'completed';
+    if (normalizedToken === 'terminated' || normalizedToken === 'dropped' || normalizedToken === 'da_nghi') {
+        return 'terminated';
+    }
+    if (normalizedToken === 'on_hold' || normalizedToken === 'onhold' || normalizedToken === 'tam_dung') {
+        return 'on_hold';
+    }
 
     return '';
 };
+
+const isTerminatedIntern = (record: any) => normalizeInternStatus(record?.status) === 'terminated';
 
 const getMentorEvaluationPath = (internId: string, phase: 'Probation' | 'Mid-term' | 'Final') =>
     `${RouteConfig.MentorEvaluation.getPath(internId)}?phase=${encodeURIComponent(phase)}`;
@@ -458,6 +468,7 @@ export const InternList = () => {
                                       render: (_: any, record: any) => {
                                           const e = record.evaluations?.find((x: any) => x.type === 'Probation');
                                           const phase1Summary = record.phase1Summary as InternPhase1Summary | null;
+                                          const evaluationDisabled = isTerminatedIntern(record);
                                           const hasAverageScore =
                                               phase1Summary?.isAverageReady && phase1Summary?.averageScore != null;
                                           const displayScore = hasAverageScore
@@ -491,6 +502,7 @@ export const InternList = () => {
                                               <Button
                                                   size='small'
                                                   type='dashed'
+                                                  disabled={evaluationDisabled}
                                                   onClick={() =>
                                                       navigate(getMentorEvaluationPath(record.id, 'Probation'))
                                                   }
@@ -507,6 +519,7 @@ export const InternList = () => {
                                       key: 'eval_phase2',
                                       render: (_: any, record: any) => {
                                           const e = getCompletedEvaluationRecord(record.evaluations, 'Mid-term');
+                                          const evaluationDisabled = isTerminatedIntern(record);
                                           if (e?.status === 'completed' && e?.overallScore != null) {
                                               return (
                                                   <div
@@ -529,6 +542,7 @@ export const InternList = () => {
                                               <Button
                                                   size='small'
                                                   type='dashed'
+                                                  disabled={evaluationDisabled}
                                                   onClick={() =>
                                                       navigate(getMentorEvaluationPath(record.id, 'Mid-term'))
                                                   }
@@ -544,6 +558,7 @@ export const InternList = () => {
                                       title: 'Giai đoạn cuối',
                                       key: 'eval_final',
                                       render: (_: any, record: any) => {
+                                          const evaluationDisabled = isTerminatedIntern(record);
                                           const phase1Summary = record.phase1Summary as InternPhase1Summary | null;
                                           const isPhase1Completed =
                                               Boolean(phase1Summary?.isAverageReady) ||
@@ -574,16 +589,18 @@ export const InternList = () => {
                                           return (
                                               <Tooltip
                                                   title={
-                                                      canEvaluateFinal
-                                                          ? undefined
-                                                          : 'Cần hoàn tất giai đoạn đào tạo và giai đoạn tham gia dự án trước'
+                                                      evaluationDisabled
+                                                          ? 'Thực tập sinh đã nghỉ nên không thể đánh giá'
+                                                          : canEvaluateFinal
+                                                            ? undefined
+                                                            : 'Cần hoàn tất giai đoạn đào tạo và giai đoạn tham gia dự án trước'
                                                   }
                                               >
                                                   <span>
                                                       <Button
                                                           size='small'
                                                           type='dashed'
-                                                          disabled={!canEvaluateFinal}
+                                                          disabled={evaluationDisabled || !canEvaluateFinal}
                                                           onClick={() =>
                                                               navigate(getMentorEvaluationPath(record.id, 'Final'))
                                                           }

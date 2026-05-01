@@ -48,7 +48,29 @@ const attachmentButtonStyle = {
     justifyContent: 'flex-start',
     whiteSpace: 'normal' as const,
     wordBreak: 'break-word' as const,
-    textAlign: 'left' as const
+    textAlign: 'left' as const,
+};
+
+const normalizeInternStatus = (status?: string): 'active' | 'completed' | 'terminated' | 'on_hold' | '' => {
+    const normalized = String(status || '')
+        .trim()
+        .toLowerCase();
+    const lastToken = normalized.split('.').pop() || '';
+    const normalizedToken = lastToken.replace(/[\s-]+/g, '_');
+
+    if (!normalized) return '';
+    if (normalizedToken === 'active') return 'active';
+    if (normalizedToken === 'completed') return 'completed';
+    if (normalizedToken === 'terminated' || normalizedToken === 'dropped') return 'terminated';
+    if (normalizedToken === 'on_hold' || normalizedToken === 'onhold') return 'on_hold';
+
+    return '';
+};
+
+const canShowInternInTaskMenu = (intern: any) => {
+    const normalizedStatus = normalizeInternStatus(intern?.status);
+
+    return normalizedStatus !== 'completed' && normalizedStatus !== 'terminated';
 };
 
 export const MentorTaskManagement = () => {
@@ -74,6 +96,7 @@ export const MentorTaskManagement = () => {
     const revisionRequest = Form.useWatch('revisionRequest', revisionForm) || '';
 
     const internRecords = internsData?.hits || internsData?.data || [];
+    const activeInternRecords = useMemo(() => internRecords.filter(canShowInternInTaskMenu), [internRecords]);
 
     const fetchTasks = async () => {
         setIsLoading(true);
@@ -271,7 +294,7 @@ export const MentorTaskManagement = () => {
 
     const internOptions = [
         { value: 'all', label: t('task_mgmt.all_interns') },
-        ...internRecords.map((i: any) => ({
+        ...activeInternRecords.map((i: any) => ({
             value: i.id,
             label: i.name || i.fullName || i.user?.fullName || i.user?.email || i.id
         }))
@@ -495,9 +518,9 @@ export const MentorTaskManagement = () => {
                             >
                                 <Select
                                     placeholder={t('task_mgmt.choose_intern')}
-                                    options={internRecords.map((i: any) => ({
+                                    options={activeInternRecords.map((i: any) => ({
                                         value: i.id,
-                                        label: i.name || i.fullName
+                                        label: i.name || i.fullName || i.user?.fullName || i.user?.email || i.id
                                     }))}
                                 />
                             </Form.Item>
