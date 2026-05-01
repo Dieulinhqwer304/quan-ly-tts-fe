@@ -160,7 +160,10 @@ const repairMojibakeLabel = (label: string): string => {
 const getTrainingDisplayFileLabel = (resourceUrl?: string, fallbackLabel = 'Tài liệu'): string =>
     repairMojibakeLabel(getCompactFileLabel(resourceUrl, fallbackLabel));
 
-const buildModuleMaterials = (module: DashboardModule, phase1ModuleDetail?: Phase1ModuleDetail | null): LearningMaterialItem[] => {
+const buildModuleMaterials = (
+    module: DashboardModule,
+    phase1ModuleDetail?: Phase1ModuleDetail | null
+): LearningMaterialItem[] => {
     const materialsFromContents = (module.contents || []).map((content, index) => {
         const rawType = String(content.type || '').toLowerCase();
         const normalizedType: LearningMaterialItem['type'] =
@@ -222,7 +225,10 @@ export const InternLearningPathV2 = () => {
     const learningTrack = intern?.track || progress?.learningPath?.track || '';
 
     const { data: learningPathRes, isLoading: isLoadingLearningPath } = useLearningPath(learningTrack);
-    const learningPath = useMemo(() => (learningPathRes?.data || learningPathRes) as LearningPath | null, [learningPathRes]);
+    const learningPath = useMemo(
+        () => (learningPathRes?.data || learningPathRes) as LearningPath | null,
+        [learningPathRes]
+    );
 
     const loadPhase1Modules = async () => {
         const internId = String(intern?.id || '');
@@ -315,7 +321,8 @@ export const InternLearningPathV2 = () => {
         [expandedModule, materialsByModuleId]
     );
 
-    const isLoading = isLoadingIntern || isLoadingProgress || (Boolean(learningTrack) && isLoadingLearningPath) || isPhase1Loading;
+    const isLoading =
+        isLoadingIntern || isLoadingProgress || (Boolean(learningTrack) && isLoadingLearningPath) || isPhase1Loading;
 
     useEffect(() => {
         if (!modules.length) {
@@ -427,7 +434,8 @@ export const InternLearningPathV2 = () => {
         return null;
     }, [selectedMaterial]);
 
-    const selectedPhase1Detail = selectedMaterial?.type === 'final_test' ? selectedMaterial.phase1ModuleDetail || null : null;
+    const selectedPhase1Detail =
+        selectedMaterial?.type === 'final_test' ? selectedMaterial.phase1ModuleDetail || null : null;
 
     const uploadSubmissionFile = async (file: File): Promise<string> => {
         const uploadFormData = new FormData();
@@ -442,12 +450,13 @@ export const InternLearningPathV2 = () => {
                 }
             }
         );
-        const fileName = uploadResult?.fileName || uploadResult?.data?.fileName;
-        if (!fileName) {
+        const url = uploadResult?.url || uploadResult?.data?.url;
+
+        if (!url) {
             throw new Error('Upload tài liệu thất bại');
         }
 
-        return fileName;
+        return url;
     };
 
     const handleSubmitFinalTest = async () => {
@@ -459,7 +468,12 @@ export const InternLearningPathV2 = () => {
             const values = await finalTestForm.validateFields();
             const nextFile = finalTestFileList[0]?.originFileObj;
 
-            if (!nextFile && !values.submissionLink && !values.description && !selectedPhase1Detail.submission?.submissionFile?.fileName) {
+            if (
+                !nextFile &&
+                !values.submissionLink &&
+                !values.description &&
+                !selectedPhase1Detail.submission?.submissionFile?.fileName
+            ) {
                 message.warning('Hãy chọn file hoặc nhập ít nhất một thông tin bài nộp.');
                 return;
             }
@@ -525,7 +539,9 @@ export const InternLearningPathV2 = () => {
                     <Title level={3} style={{ margin: 0 }}>
                         {learningPath?.title || learningTrack || 'Chưa có lộ trình'}
                     </Title>
-                    <Text type='secondary'>Theo dõi học phần, bài giảng và bài kiểm tra cuối học phần theo đúng lộ trình được gán.</Text>
+                    <Text type='secondary'>
+                        Theo dõi học phần, bài giảng và bài kiểm tra cuối học phần theo đúng lộ trình được gán.
+                    </Text>
                 </Space>
             </Card>
 
@@ -585,9 +601,13 @@ export const InternLearningPathV2 = () => {
                                                 >
                                                     <Space align='start' size={12}>
                                                         {module.status === 'Completed' ? (
-                                                            <CheckCircleFilled style={{ color: '#10B981', marginTop: '4px' }} />
+                                                            <CheckCircleFilled
+                                                                style={{ color: '#10B981', marginTop: '4px' }}
+                                                            />
                                                         ) : (
-                                                            <PlayCircleOutlined style={{ color: '#1D4ED8', marginTop: '4px' }} />
+                                                            <PlayCircleOutlined
+                                                                style={{ color: '#1D4ED8', marginTop: '4px' }}
+                                                            />
                                                         )}
                                                         <div>
                                                             <Text strong style={{ fontSize: '18px', color: '#0F172A' }}>
@@ -595,11 +615,14 @@ export const InternLearningPathV2 = () => {
                                                             </Text>
                                                             <div style={{ marginTop: '8px' }}>
                                                                 <Text type='secondary'>
-                                                                    {module.description || 'Học phần này chưa có mô tả chi tiết.'}
+                                                                    {module.description ||
+                                                                        'Học phần này chưa có mô tả chi tiết.'}
                                                                 </Text>
                                                             </div>
                                                             <Space wrap size={[8, 8]} style={{ marginTop: '12px' }}>
-                                                                <Tag color={moduleStatus.color}>{moduleStatus.label}</Tag>
+                                                                <Tag color={moduleStatus.color}>
+                                                                    {moduleStatus.label}
+                                                                </Tag>
                                                                 <Tag>{`${moduleMaterials.length} nội dung`}</Tag>
                                                             </Space>
                                                         </div>
@@ -616,7 +639,13 @@ export const InternLearningPathV2 = () => {
                                                 <div style={{ padding: '0 20px 20px' }}>
                                                     <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '16px' }}>
                                                         {moduleMaterials.length ? (
-                                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                                            <div
+                                                                style={{
+                                                                    display: 'flex',
+                                                                    flexDirection: 'column',
+                                                                    gap: '12px'
+                                                                }}
+                                                            >
                                                                 {moduleMaterials.map((item) => {
                                                                     const isSelected = item.id === selectedMaterial?.id;
 
@@ -625,9 +654,14 @@ export const InternLearningPathV2 = () => {
                                                                             key={item.id}
                                                                             role='button'
                                                                             tabIndex={0}
-                                                                            onClick={() => setSelectedMaterialId(item.id)}
+                                                                            onClick={() =>
+                                                                                setSelectedMaterialId(item.id)
+                                                                            }
                                                                             onKeyDown={(event) => {
-                                                                                if (event.key === 'Enter' || event.key === ' ') {
+                                                                                if (
+                                                                                    event.key === 'Enter' ||
+                                                                                    event.key === ' '
+                                                                                ) {
                                                                                     event.preventDefault();
                                                                                     setSelectedMaterialId(item.id);
                                                                                 }
@@ -637,7 +671,9 @@ export const InternLearningPathV2 = () => {
                                                                                     ? '1px solid #1D4ED8'
                                                                                     : '1px solid #D9E2F1',
                                                                                 borderRadius: '14px',
-                                                                                background: isSelected ? '#EAF3FF' : '#FFFFFF',
+                                                                                background: isSelected
+                                                                                    ? '#EAF3FF'
+                                                                                    : '#FFFFFF',
                                                                                 padding: '16px',
                                                                                 cursor: 'pointer'
                                                                             }}
@@ -645,14 +681,31 @@ export const InternLearningPathV2 = () => {
                                                                             <Space align='start' size={12}>
                                                                                 {getMaterialIcon(item.type)}
                                                                                 <div>
-                                                                                    <Text strong style={{ color: '#0F172A' }}>
+                                                                                    <Text
+                                                                                        strong
+                                                                                        style={{ color: '#0F172A' }}
+                                                                                    >
                                                                                         {item.title}
                                                                                     </Text>
                                                                                     {item.type !== 'video' ? (
-                                                                                        <div style={{ marginTop: '6px' }}>
-                                                                                            <Text type='secondary' style={{ fontSize: '12px' }}>
-                                                                                                <ClockCircleOutlined style={{ marginRight: '4px' }} />
-                                                                                                {getMaterialTypeLabel(item.type)}
+                                                                                        <div
+                                                                                            style={{ marginTop: '6px' }}
+                                                                                        >
+                                                                                            <Text
+                                                                                                type='secondary'
+                                                                                                style={{
+                                                                                                    fontSize: '12px'
+                                                                                                }}
+                                                                                            >
+                                                                                                <ClockCircleOutlined
+                                                                                                    style={{
+                                                                                                        marginRight:
+                                                                                                            '4px'
+                                                                                                    }}
+                                                                                                />
+                                                                                                {getMaterialTypeLabel(
+                                                                                                    item.type
+                                                                                                )}
                                                                                             </Text>
                                                                                         </div>
                                                                                     ) : null}
@@ -722,7 +775,9 @@ export const InternLearningPathV2 = () => {
                                             {selectedMaterial.type !== 'video' ? (
                                                 <Tag color='blue'>{getMaterialTypeLabel(selectedMaterial.type)}</Tag>
                                             ) : null}
-                                            {selectedPhase1Detail?.submission ? <Tag color='cyan'>Đã nộp bài</Tag> : null}
+                                            {selectedPhase1Detail?.submission ? (
+                                                <Tag color='cyan'>Đã nộp bài</Tag>
+                                            ) : null}
                                         </Space>
                                     </div>
                                     {selectedMaterial.type === 'video' ? (
@@ -732,7 +787,13 @@ export const InternLearningPathV2 = () => {
                                         >
                                             {selectedYoutubeEmbedUrl ? (
                                                 <Space direction='vertical' style={{ width: '100%' }} size={16}>
-                                                    <div style={{ position: 'relative', width: '100%', paddingTop: '56.25%' }}>
+                                                    <div
+                                                        style={{
+                                                            position: 'relative',
+                                                            width: '100%',
+                                                            paddingTop: '56.25%'
+                                                        }}
+                                                    >
                                                         <iframe
                                                             src={selectedYoutubeEmbedUrl}
                                                             title={selectedMaterial.title}
@@ -759,14 +820,21 @@ export const InternLearningPathV2 = () => {
                                             ) : selectedMaterial.contentUrl ? (
                                                 <Space direction='vertical' size={12}>
                                                     <Text type='secondary'>
-                                                        Video này chưa hỗ trợ xem trực tiếp trong hệ thống. Bạn có thể mở ở tab mới.
+                                                        Video này chưa hỗ trợ xem trực tiếp trong hệ thống. Bạn có thể
+                                                        mở ở tab mới.
                                                     </Text>
-                                                    <Button type='primary' onClick={() => handleOpenMaterial(selectedMaterial)}>
+                                                    <Button
+                                                        type='primary'
+                                                        onClick={() => handleOpenMaterial(selectedMaterial)}
+                                                    >
                                                         Mở ở tab mới
                                                     </Button>
                                                 </Space>
                                             ) : (
-                                                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='Nội dung chưa sẵn sàng.' />
+                                                <Empty
+                                                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                                                    description='Nội dung chưa sẵn sàng.'
+                                                />
                                             )}
                                         </Card>
                                     ) : null}
@@ -778,8 +846,20 @@ export const InternLearningPathV2 = () => {
                                             title='Bài quiz'
                                         >
                                             <Space direction='vertical' size={12}>
-                                                <Text>Bài quiz của học phần đã sẵn sàng. Mở nội dung để bắt đầu làm bài.</Text>
-                                                <Button type='primary' onClick={() => navigate(RouteConfig.InternTest.getPath(selectedMaterial.id, selectedMaterial.moduleId))}>
+                                                <Text>
+                                                    Bài quiz của học phần đã sẵn sàng. Mở nội dung để bắt đầu làm bài.
+                                                </Text>
+                                                <Button
+                                                    type='primary'
+                                                    onClick={() =>
+                                                        navigate(
+                                                            RouteConfig.InternTest.getPath(
+                                                                selectedMaterial.id,
+                                                                selectedMaterial.moduleId
+                                                            )
+                                                        )
+                                                    }
+                                                >
                                                     Làm bài quiz
                                                 </Button>
                                             </Space>
@@ -796,31 +876,49 @@ export const InternLearningPathV2 = () => {
                                                 {selectedPhase1Detail?.finalTest ? (
                                                     <Space direction='vertical' size={12} style={{ width: '100%' }}>
                                                         <Text style={{ whiteSpace: 'pre-wrap' }}>
-                                                            {selectedPhase1Detail.finalTest.description || 'Chưa có mô tả cho bài kiểm tra học phần.'}
+                                                            {selectedPhase1Detail.finalTest.description ||
+                                                                'Chưa có mô tả cho bài kiểm tra học phần.'}
                                                         </Text>
                                                         {selectedPhase1Detail.finalTest.materialFile?.url ? (
                                                             <Button
                                                                 icon={<DownloadOutlined />}
-                                                                onClick={() => openResource(selectedPhase1Detail.finalTest?.materialFile?.url)}
+                                                                onClick={() =>
+                                                                    openResource(
+                                                                        selectedPhase1Detail.finalTest?.materialFile
+                                                                            ?.url
+                                                                    )
+                                                                }
                                                             >
-                                                            {getTrainingDisplayFileLabel(
-                                                                selectedPhase1Detail.finalTest.materialFile.originalName
-                                                                    || selectedPhase1Detail.finalTest.materialFile.fileName,
-                                                                'download'
+                                                                {getTrainingDisplayFileLabel(
+                                                                    selectedPhase1Detail.finalTest.materialFile
+                                                                        .originalName ||
+                                                                        selectedPhase1Detail.finalTest.materialFile
+                                                                            .fileName,
+                                                                    'download'
                                                                 )}
                                                             </Button>
                                                         ) : null}
                                                         {selectedPhase1Detail.finalTest.materialLink ? (
                                                             <Button
                                                                 icon={<LinkOutlined />}
-                                                                onClick={() => openResource(selectedPhase1Detail.finalTest?.materialLink)}
+                                                                onClick={() =>
+                                                                    openResource(
+                                                                        selectedPhase1Detail.finalTest?.materialLink
+                                                                    )
+                                                                }
                                                             >
-                                                                {getCompactLinkLabel(selectedPhase1Detail.finalTest.materialLink, 'Mở link tài liệu')}
+                                                                {getCompactLinkLabel(
+                                                                    selectedPhase1Detail.finalTest.materialLink,
+                                                                    'Mở link tài liệu'
+                                                                )}
                                                             </Button>
                                                         ) : null}
                                                     </Space>
                                                 ) : (
-                                                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='Mentor chưa cập nhật đề bài cho học phần này.' />
+                                                    <Empty
+                                                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                                                        description='Mentor chưa cập nhật đề bài cho học phần này.'
+                                                    />
                                                 )}
                                             </Card>
 
@@ -842,32 +940,53 @@ export const InternLearningPathV2 = () => {
                                                             <Text strong style={{ display: 'block', marginBottom: 8 }}>
                                                                 Bài nộp gần nhất
                                                             </Text>
-                                                            <Space direction='vertical' size={8} style={{ width: '100%' }}>
+                                                            <Space
+                                                                direction='vertical'
+                                                                size={8}
+                                                                style={{ width: '100%' }}
+                                                            >
                                                                 {selectedPhase1Detail.submission.submissionFile?.url ? (
                                                                     <Button
                                                                         icon={<DownloadOutlined />}
-                                                                        onClick={() => openResource(selectedPhase1Detail.submission?.submissionFile?.url)}
+                                                                        onClick={() =>
+                                                                            openResource(
+                                                                                selectedPhase1Detail.submission
+                                                                                    ?.submissionFile?.url
+                                                                            )
+                                                                        }
                                                                     >
-                                                            {getTrainingDisplayFileLabel(
-                                                                selectedPhase1Detail.submission.submissionFile.originalName
-                                                                    || selectedPhase1Detail.submission.submissionFile.fileName,
-                                                                'download'
+                                                                        {getTrainingDisplayFileLabel(
+                                                                            selectedPhase1Detail.submission
+                                                                                .submissionFile.originalName ||
+                                                                                selectedPhase1Detail.submission
+                                                                                    .submissionFile.fileName,
+                                                                            'download'
                                                                         )}
                                                                     </Button>
                                                                 ) : null}
                                                                 {selectedPhase1Detail.submission.submissionLink ? (
                                                                     <Button
                                                                         icon={<LinkOutlined />}
-                                                                        onClick={() => openResource(selectedPhase1Detail.submission?.submissionLink)}
+                                                                        onClick={() =>
+                                                                            openResource(
+                                                                                selectedPhase1Detail.submission
+                                                                                    ?.submissionLink
+                                                                            )
+                                                                        }
                                                                     >
                                                                         {getCompactLinkLabel(
-                                                                            selectedPhase1Detail.submission.submissionLink,
+                                                                            selectedPhase1Detail.submission
+                                                                                .submissionLink,
                                                                             'Mở link bài nộp'
                                                                         )}
                                                                     </Button>
                                                                 ) : null}
-                                                                <Text type='secondary' style={{ whiteSpace: 'pre-wrap' }}>
-                                                                    {selectedPhase1Detail.submission.description || 'Thực tập sinh không để lại mô tả thêm.'}
+                                                                <Text
+                                                                    type='secondary'
+                                                                    style={{ whiteSpace: 'pre-wrap' }}
+                                                                >
+                                                                    {selectedPhase1Detail.submission.description ||
+                                                                        'Thực tập sinh không để lại mô tả thêm.'}
                                                                 </Text>
                                                             </Space>
                                                         </div>
@@ -879,7 +998,9 @@ export const InternLearningPathV2 = () => {
                                                                 maxCount={1}
                                                                 fileList={finalTestFileList}
                                                                 beforeUpload={() => false}
-                                                                onChange={({ fileList }) => setFinalTestFileList(fileList)}
+                                                                onChange={({ fileList }) =>
+                                                                    setFinalTestFileList(fileList)
+                                                                }
                                                             >
                                                                 <Button>Chọn file</Button>
                                                             </Upload>
@@ -888,22 +1009,37 @@ export const InternLearningPathV2 = () => {
                                                             <Input placeholder='Ví dụ: Google Drive, GitHub repo...' />
                                                         </Form.Item>
                                                         <Form.Item label='Mô tả thêm' name='description'>
-                                                            <TextArea rows={4} placeholder='Ghi chú ngắn về cách làm hoặc nội dung đã nộp' />
+                                                            <TextArea
+                                                                rows={4}
+                                                                placeholder='Ghi chú ngắn về cách làm hoặc nội dung đã nộp'
+                                                            />
                                                         </Form.Item>
                                                     </Form>
 
-                                                    <Button type='primary' loading={isSubmittingFinalTest} onClick={handleSubmitFinalTest}>
-                                                        {selectedPhase1Detail?.submission ? 'Cập nhật bài nộp' : 'Nộp bài'}
+                                                    <Button
+                                                        type='primary'
+                                                        loading={isSubmittingFinalTest}
+                                                        onClick={handleSubmitFinalTest}
+                                                    >
+                                                        {selectedPhase1Detail?.submission
+                                                            ? 'Cập nhật bài nộp'
+                                                            : 'Nộp bài'}
                                                     </Button>
                                                 </Space>
                                             </Card>
                                         </Space>
                                     ) : null}
-                                    {selectedMaterial.type !== 'video' && selectedMaterial.type !== 'quiz' && selectedMaterial.type !== 'final_test' ? (
+                                    {selectedMaterial.type !== 'video' &&
+                                    selectedMaterial.type !== 'quiz' &&
+                                    selectedMaterial.type !== 'final_test' ? (
                                         <Card
                                             variant='borderless'
                                             style={{ borderRadius: '12px', border: '1px solid #E2E8F0' }}
-                                            title={selectedMaterial.type === 'document' ? 'Tài liệu bài giảng' : 'Nội dung bài giảng'}
+                                            title={
+                                                selectedMaterial.type === 'document'
+                                                    ? 'Tài liệu bài giảng'
+                                                    : 'Nội dung bài giảng'
+                                            }
                                         >
                                             {primaryResource ? (
                                                 <Space direction='vertical' size={12}>
@@ -912,12 +1048,20 @@ export const InternLearningPathV2 = () => {
                                                             ? 'Mở trực tiếp tài liệu của bài giảng này.'
                                                             : 'Mở liên kết nội dung của bài giảng này.'}
                                                     </Text>
-                                                    <Button type='primary' onClick={() => openResource(primaryResource.url)}>
-                                                        {selectedMaterial.type === 'document' ? 'Mở tài liệu' : 'Mở nội dung'}
+                                                    <Button
+                                                        type='primary'
+                                                        onClick={() => openResource(primaryResource.url)}
+                                                    >
+                                                        {selectedMaterial.type === 'document'
+                                                            ? 'Mở tài liệu'
+                                                            : 'Mở nội dung'}
                                                     </Button>
                                                 </Space>
                                             ) : (
-                                                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description='Nội dung này chưa có liên kết để mở.' />
+                                                <Empty
+                                                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                                                    description='Nội dung này chưa có liên kết để mở.'
+                                                />
                                             )}
                                         </Card>
                                     ) : null}
@@ -930,14 +1074,17 @@ export const InternLearningPathV2 = () => {
                                         >
                                             <Space direction='vertical' style={{ width: '100%' }} size={12}>
                                                 {attachmentResources.map((resource) => (
-                                                    <Button key={resource.key} style={{ width: 'fit-content' }} onClick={() => openResource(resource.url)}>
+                                                    <Button
+                                                        key={resource.key}
+                                                        style={{ width: 'fit-content' }}
+                                                        onClick={() => openResource(resource.url)}
+                                                    >
                                                         {resource.label}
                                                     </Button>
                                                 ))}
                                             </Space>
                                         </Card>
                                     ) : null}
-
                                 </Space>
                             )}
                         </Card>

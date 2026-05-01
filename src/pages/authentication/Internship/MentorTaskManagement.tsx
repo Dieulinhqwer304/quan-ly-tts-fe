@@ -38,6 +38,7 @@ import { useTranslation } from 'react-i18next';
 import { http } from '../../../utils/http';
 import { Task } from '../../../services/Internship/tasks';
 import { getCompactFileLabel } from '../../../utils';
+import { notify } from '../../../utils/notify';
 
 const { Title, Text } = Typography;
 const attachmentButtonStyle = {
@@ -47,7 +48,7 @@ const attachmentButtonStyle = {
     justifyContent: 'flex-start',
     whiteSpace: 'normal' as const,
     wordBreak: 'break-word' as const,
-    textAlign: 'left' as const,
+    textAlign: 'left' as const
 };
 
 export const MentorTaskManagement = () => {
@@ -114,17 +115,15 @@ export const MentorTaskManagement = () => {
                 headers: {
                     'Content-Type': 'multipart/form-data'
                 }
-            },
+            }
         );
-        const fileName = uploadResult?.fileName || uploadResult?.data?.fileName;
-        if (!fileName) {
+        const url = uploadResult?.url || uploadResult?.data?.url;
+
+        if (!url) {
             throw new Error('Upload tài liệu thất bại');
         }
 
-        const urlResult = await http.get<{ url?: string; data?: { url?: string } }>(
-            `/storage/url/${encodeURIComponent(fileName)}`,
-        );
-        return urlResult?.url || urlResult?.data?.url || fileName;
+        return url;
     };
 
     const handleAddTask = async (values: any) => {
@@ -140,13 +139,13 @@ export const MentorTaskManagement = () => {
                 assignmentFileList
                     .map((fileItem) => fileItem.originFileObj)
                     .filter(Boolean)
-                    .map((file) => uploadTaskFile(file as File)),
+                    .map((file) => uploadTaskFile(file as File))
             );
             const attachments = Array.from(
                 new Set([
                     ...uploadedAttachmentUrls,
-                    ...(values.assignmentLink?.trim() ? [values.assignmentLink.trim()] : []),
-                ]),
+                    ...(values.assignmentLink?.trim() ? [values.assignmentLink.trim()] : [])
+                ])
             );
 
             await http.post('/tasks', {
@@ -156,15 +155,15 @@ export const MentorTaskManagement = () => {
                 priority: values.priority.toLowerCase() as any,
                 dueDate: values.dueDate.format('YYYY-MM-DD'),
                 description: values.description || '',
-                attachments,
+                attachments
             });
             setIsModalOpen(false);
             form.resetFields();
             setAssignmentFileList([]);
-            messageApi.success(t('common.success'));
+            notify.success(t('common.success'));
             fetchTasks();
-        } catch {
-            messageApi.error(t('common.error'));
+        } catch (err) {
+            notify.error(err);
         } finally {
             setIsProcessing(false);
         }
@@ -216,7 +215,7 @@ export const MentorTaskManagement = () => {
             setIsProcessing(true);
             await http.patch(`/tasks/${revisionTask.id}`, {
                 status: 'need_rework',
-                revisionRequest: normalizedRevisionRequest,
+                revisionRequest: normalizedRevisionRequest
             });
             messageApi.success(t('common.success'));
             setIsRevisionModalOpen(false);
@@ -267,7 +266,7 @@ export const MentorTaskManagement = () => {
 
     const submittedComments = (taskDetail?.comments || []).filter(
         (commentItem) =>
-            Boolean(commentItem.attachments?.length) || /^https?:\/\//i.test(String(commentItem.comment || '').trim()),
+            Boolean(commentItem.attachments?.length) || /^https?:\/\//i.test(String(commentItem.comment || '').trim())
     );
 
     const internOptions = [
@@ -496,7 +495,10 @@ export const MentorTaskManagement = () => {
                             >
                                 <Select
                                     placeholder={t('task_mgmt.choose_intern')}
-                                    options={internRecords.map((i: any) => ({ value: i.id, label: i.name || i.fullName }))}
+                                    options={internRecords.map((i: any) => ({
+                                        value: i.id,
+                                        label: i.name || i.fullName
+                                    }))}
                                 />
                             </Form.Item>
                         </Col>
@@ -528,7 +530,10 @@ export const MentorTaskManagement = () => {
                         <Input.TextArea rows={3} placeholder={t('learning_path.description_optional')} />
                     </Form.Item>
                     <Form.Item label='Link tài liệu' name='assignmentLink'>
-                        <Input prefix={<LinkOutlined />} placeholder='https://drive.google.com/... hoặc link tài liệu khác' />
+                        <Input
+                            prefix={<LinkOutlined />}
+                            placeholder='https://drive.google.com/... hoặc link tài liệu khác'
+                        />
                     </Form.Item>
                     <Form.Item label='Upload tài liệu'>
                         <Upload
@@ -616,18 +621,20 @@ export const MentorTaskManagement = () => {
                                     <Space direction='vertical' style={{ width: '100%' }} size={6}>
                                         <Text strong>{commentItem.user?.fullName || 'Người dùng'}</Text>
                                         <Text style={{ wordBreak: 'break-all' }}>{commentItem.comment}</Text>
-                                        {commentItem.attachments?.length ? (
-                                            commentItem.attachments.map((attachment, index) => (
-                                                <Button
-                                                    key={`${attachment}-${index}`}
-                                                    type='link'
-                                                    style={attachmentButtonStyle}
-                                                    onClick={() => window.open(attachment, '_blank', 'noopener,noreferrer')}
-                                                >
-                                                    {getCompactFileLabel(attachment)}
-                                                </Button>
-                                            ))
-                                        ) : null}
+                                        {commentItem.attachments?.length
+                                            ? commentItem.attachments.map((attachment, index) => (
+                                                  <Button
+                                                      key={`${attachment}-${index}`}
+                                                      type='link'
+                                                      style={attachmentButtonStyle}
+                                                      onClick={() =>
+                                                          window.open(attachment, '_blank', 'noopener,noreferrer')
+                                                      }
+                                                  >
+                                                      {getCompactFileLabel(attachment)}
+                                                  </Button>
+                                              ))
+                                            : null}
                                     </Space>
                                 </Card>
                             ))

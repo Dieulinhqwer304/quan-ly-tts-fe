@@ -527,8 +527,8 @@ export const MentorLearningPath = () => {
 
         const downloadUrl = url.replace('/upload/', '/upload/fl_attachment/');
         const rawName = url.split('/').pop() || 'file';
-        
-        console.log(rawName)
+
+        console.log(rawName);
         const cleanName = rawName.split('?')[0];
 
         const fileName = decodeURIComponent(cleanName);
@@ -568,12 +568,13 @@ export const MentorLearningPath = () => {
                 }
             }
         );
-        const fileName = uploadResult?.fileName || uploadResult?.data?.fileName;
-        if (!fileName) {
+        const url = uploadResult?.url || uploadResult?.data?.url;
+
+        if (!url) {
             throw new Error('Upload tài liệu thất bại');
         }
 
-        return fileName;
+        return url;
     };
 
     const submitContent = async () => {

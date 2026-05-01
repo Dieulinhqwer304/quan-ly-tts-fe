@@ -42,7 +42,7 @@ const attachmentButtonStyle = {
     justifyContent: 'flex-start',
     whiteSpace: 'normal' as const,
     wordBreak: 'break-word' as const,
-    textAlign: 'left' as const,
+    textAlign: 'left' as const
 };
 
 const getTaskStatusMeta = (status?: string) => {
@@ -118,13 +118,13 @@ export const InternTaskBoard = () => {
         (commentItem) =>
             Boolean(commentItem.attachments?.length) ||
             /^https?:\/\//i.test(String(commentItem.comment || '').trim()) ||
-            String(commentItem.comment || '').trim() === 'Nộp tài liệu công việc',
+            String(commentItem.comment || '').trim() === 'Nộp tài liệu công việc'
     );
     const activeTasks = tasks.filter(
         (task) =>
             task.status?.toLowerCase() === 'in_progress' ||
             task.status?.toLowerCase() === 'under_review' ||
-            task.status?.toLowerCase() === 'need_rework',
+            task.status?.toLowerCase() === 'need_rework'
     );
 
     const uploadTaskFile = async (file: File): Promise<string> => {
@@ -138,17 +138,15 @@ export const InternTaskBoard = () => {
                 headers: {
                     'Content-Type': 'multipart/form-data'
                 }
-            },
+            }
         );
-        const fileName = uploadResult?.fileName || uploadResult?.data?.fileName;
-        if (!fileName) {
+        const url = uploadResult?.url || uploadResult?.data?.url;
+
+        if (!url) {
             throw new Error('Upload tài liệu thất bại');
         }
 
-        const urlResult = await http.get<{ url?: string; data?: { url?: string } }>(
-            `/storage/url/${encodeURIComponent(fileName)}`,
-        );
-        return urlResult?.url || urlResult?.data?.url || fileName;
+        return url; 
     };
 
     const loadTaskDetail = async (task: Task) => {
@@ -215,7 +213,7 @@ export const InternTaskBoard = () => {
             {(() => {
                 const statusMeta = getTaskStatusMeta(task.status);
                 const shouldShowStatusTag = ['in_progress', 'under_review', 'need_rework'].includes(
-                    String(task.status || '').toLowerCase(),
+                    String(task.status || '').toLowerCase()
                 );
 
                 return shouldShowStatusTag ? (
@@ -371,9 +369,7 @@ export const InternTaskBoard = () => {
                             <div style={{ fontWeight: 600, color: '#1E293B' }}>
                                 {t('task_mgmt.in_progress')}{' '}
                                 <Tag color='blue' style={{ marginLeft: '8px', borderRadius: '12px' }}>
-                                    {
-                                        activeTasks.length
-                                    }
+                                    {activeTasks.length}
                                 </Tag>
                             </div>
                         </div>
@@ -498,7 +494,10 @@ export const InternTaskBoard = () => {
                         {selectedTask.revisionRequest ? (
                             <>
                                 <Divider />
-                                <Card size='small' style={{ marginBottom: '24px', borderColor: '#faad14', background: '#fffbe6' }}>
+                                <Card
+                                    size='small'
+                                    style={{ marginBottom: '24px', borderColor: '#faad14', background: '#fffbe6' }}
+                                >
                                     <Space direction='vertical' style={{ width: '100%' }} size={6}>
                                         <Text strong>{t('task_mgmt.revision_request')}</Text>
                                         <Text style={{ whiteSpace: 'pre-wrap' }}>{selectedTask.revisionRequest}</Text>
@@ -605,14 +604,16 @@ export const InternTaskBoard = () => {
                                             submissionFileList
                                                 .map((fileItem) => fileItem.originFileObj)
                                                 .filter(Boolean)
-                                                .map((file) => uploadTaskFile(file as File)),
+                                                .map((file) => uploadTaskFile(file as File))
                                         );
                                         const attachments = Array.from(new Set(uploadedAttachmentUrls));
                                         await http.post(`/tasks/${selectedTask.id}/comments`, {
                                             content: repoLink.trim() || 'Nộp tài liệu công việc',
-                                            attachments,
+                                            attachments
                                         });
-                                        await http.patch(`/tasks/${selectedTask.id}/status`, { status: 'under_review' });
+                                        await http.patch(`/tasks/${selectedTask.id}/status`, {
+                                            status: 'under_review'
+                                        });
                                         const refreshedTask = await http.get<Task>(`/tasks/${currentTaskId}`);
                                         message.success(t('common.success'));
                                         setRepoLink('');
@@ -653,20 +654,24 @@ export const InternTaskBoard = () => {
                                         <Card key={commentItem.id} size='small'>
                                             <Space direction='vertical' style={{ width: '100%' }} size={6}>
                                                 <Text style={{ wordBreak: 'break-all' }}>{commentItem.comment}</Text>
-                                                {commentItem.attachments?.length ? (
-                                                    commentItem.attachments.map((attachment, index) => (
-                                                        <Button
-                                                            key={`${attachment}-${index}`}
-                                                            type='link'
-                                                            style={attachmentButtonStyle}
-                                                            onClick={() =>
-                                                                window.open(attachment, '_blank', 'noopener,noreferrer')
-                                                            }
-                                                        >
-                                                            {getCompactFileLabel(attachment)}
-                                                        </Button>
-                                                    ))
-                                                ) : null}
+                                                {commentItem.attachments?.length
+                                                    ? commentItem.attachments.map((attachment, index) => (
+                                                          <Button
+                                                              key={`${attachment}-${index}`}
+                                                              type='link'
+                                                              style={attachmentButtonStyle}
+                                                              onClick={() =>
+                                                                  window.open(
+                                                                      attachment,
+                                                                      '_blank',
+                                                                      'noopener,noreferrer'
+                                                                  )
+                                                              }
+                                                          >
+                                                              {getCompactFileLabel(attachment)}
+                                                          </Button>
+                                                      ))
+                                                    : null}
                                             </Space>
                                         </Card>
                                     ))}
